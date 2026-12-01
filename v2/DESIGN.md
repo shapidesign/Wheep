@@ -6,13 +6,13 @@ colors:
   white: "#FFFFFF"
   ground: "#16130F"       # documentation and app surfaces are dark, like the app (= ink)
   panel: "#24211C"        # cards, tiles, shape cells on the dark ground
-  fear: "#C8FF3D"
+  fear: "#5FE0D4"
   joy: "#FFD23F"
-  tears: "#3FC8F5"
-  release: "#3DDC97"
-  shame: "#FF9F1C"
+  tears: "#4F9BFF"
+  release: "#5CC95A"
+  shame: "#FF8AC2"
   anger: "#FF5A36"
-  holding-in: "#9B6BFF"
+  holding-in: "#B678FF"
   sadness: "#3D6BFF"
 typography:
   family: "Greta Serif VF (Latin + Hebrew, one family for everything)"
@@ -42,13 +42,13 @@ One generator, `shape.js`: `shapePath(n, k, r, cx, cy, rot)`.
 
 | Feeling | n | colour |
 |---|---|---|
-| פחד fear | 3 | `#C8FF3D` |
+| פחד fear | 3 | `#5FE0D4` |
 | הנאה joy | 4 | `#FFD23F` |
-| עצב sadness (measured by crying) | 5 | `#3FC8F5` |
-| שחרור release | 6 | `#3DDC97` |
-| בושה shame | 7 | `#FF9F1C` |
+| עצב sadness (measured by crying) | 5 | `#4F9BFF` |
+| שחרור release | 6 | `#5CC95A` |
+| בושה shame | 7 | `#FF8AC2` |
 | כעס anger | 8 | `#FF5A36` |
-| הדחקה holding in | 9 | `#9B6BFF` |
+| הדחקה holding in | 9 | `#B678FF` |
 
 - **Hand-cut, naive (after Matisse's cut-outs):** every feeling has its own cut, the same everywhere it appears (`shape.js → cutOf(n)`, seeded by n): at half strength (`SHAPE_HAND = .5`: hand-made, not naive) its lobes differ in length by about ±15% and are a little unevenly spaced, the body is slightly lopsided and squashed, and a few feelings (shame, joy) have a faintly straighter side. n and k still decide the shape; the cut only makes it look made by hand. `SHAPE_HAND = 0` gives back the exact geometric drawing, 1 the fully naive cut. The 3D pendants keep the geometric drawing.
 - **Fill only, never a stroke.** A shape is a solid area of colour: no outline, no stroked version, at any size. (In Figma, new vectors get a default stroke: remove it.)
@@ -116,7 +116,7 @@ This is a wrapped for an app: it reveals the day step by step, so a person can t
 - **Fit and wrap at the heaviest weight.** Greta breathes up to wght 100, so text is measured at 100. Names and units shrink to fit their width; sentences wrap to their column (web: measured tspans; AE: paragraph text boxes).
 - **No orphans:** wrapped lines are balanced (the narrowest width that keeps the same number of lines), and a last line of one word pulls one more down.
 - **Performance:** only scenes on screen are drawn, a letter is restyled only when its rounded axes change, and the week page draws only the stories in view.
-- **Contrast:** ink on the feeling, white on ink; every pair is ≥4.5:1 (the weakest, ink on holding-in purple, is 5.2; ink over a background shape on purple, 4.6). The hero is placed in columns the type doesn't use (or bleeds off an edge), so ink type never sits on the ink shape; background shapes are tone on tone, so type reads over them. The "now" mark is ink, because white disappears on the light feelings.
+- **Contrast:** ink on the feeling, white on ink; every pair is ≥4.5:1 (the weakest, ink on anger red, is 6.0). The seven feeling colours go around the whole wheel (red, yellow, green, aqua, blue, violet, pink), so no two are alike: the closest pair is 42 ΔE apart (it was 28, with joy, fear and shame all yellow-orange). The hero is placed in columns the type doesn't use (or bleeds off an edge), so ink type never sits on the ink shape; background shapes are tone on tone, so type reads over them. The "now" mark is ink, because white disappears on the light feelings.
 
 ## 8. Files
 

@@ -4,14 +4,15 @@
    The four Figma drawings (wheep-shapes, Group 6) are the keyframes:
    clover → soft square → rounded star → needle star. */
 
+// seven feelings, seven distinct colours (around the whole wheel; ink text on each is ≥5.9:1)
 const EMO = {
-  fear:    { n: 3, he: 'פחד',   en: 'fear',    c: '#C8FF3D' },
+  fear:    { n: 3, he: 'פחד',   en: 'fear',    c: '#5FE0D4' },
   joy:     { n: 4, he: 'הנאה',  en: 'joy',     c: '#FFD23F' },
-  cry:     { n: 5, he: 'עצב',   en: 'sadness', c: '#3FC8F5' },   // key stays 'cry': sadness, measured by crying
-  release: { n: 6, he: 'שחרור', en: 'release', c: '#3DDC97' },
-  shame:   { n: 7, he: 'בושה',  en: 'shame',   c: '#FF9F1C' },
+  cry:     { n: 5, he: 'עצב',   en: 'sadness', c: '#4F9BFF' },   // key stays 'cry': sadness, measured by crying
+  release: { n: 6, he: 'שחרור', en: 'release', c: '#5CC95A' },
+  shame:   { n: 7, he: 'בושה',  en: 'shame',   c: '#FF8AC2' },
   anger:   { n: 8, he: 'כעס',   en: 'anger',   c: '#FF5A36' },
-  press:   { n: 9, he: 'הדחקה', en: 'holding in', c: '#9B6BFF' },
+  press:   { n: 9, he: 'הדחקה', en: 'holding in', c: '#B678FF' },
 };
 
 // keyframes: wave mix [v = round tip/sharp valley, u = round both, t = sharp both], inner radius, exponent
