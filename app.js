@@ -28,15 +28,15 @@
   // WHEEP palette. Colour means a measure or a feeling, never decoration; UI, people and stars stay neutral.
   // Mirrored as --m-* in wheep.css.
   const PAL = {
-    cry: '#3FC8F5',      // בכי
+    cry: '#4F9BFF',      // בכי
     anger: '#FF5A36',    // כעס
-    press: '#9B6BFF',    // הדחקה
-    talk: '#FF7AC6',     // שיחות עומק
-    release: '#3DDC97',  // שחרור
+    press: '#B678FF',    // הדחקה
+    talk: '#FF9F1C',     // שיחות עומק
+    release: '#5CC95A',  // שחרור
     joy: '#FFD23F',      // הנאה
-    fear: '#C8FF3D',     // פחד
-    sad: '#3FC8F5',      // עצב: the feeling crying measures, in the tears colour
-    shame: '#FF9F1C',    // בושה
+    fear: '#5FE0D4',     // פחד
+    sad: '#4F9BFF',      // עצב: the feeling crying measures, in the tears colour
+    shame: '#FF8AC2',    // בושה
     silence: '#B0AEAB',  // שתיקה: grey on purpose, nothing came out
     person: '#2F2B25',   // avatars: people are not measures
   };
@@ -936,7 +936,7 @@
     g += `<line x1="${L}" x2="${R}" y1="${base}" y2="${base}" class="c-base"/>`;
     // the event lane: what happened, under the day it happened
     const ev = [];
-    if (r.mark != null) ev.push([r.mark, 'בכי', `<path d="${shapePath(5, .1, 7, x(r.mark), lane)}" fill="#3FC8F5" class="c-ev"/>`]);
+    if (r.mark != null) ev.push([r.mark, 'בכי', `<path d="${shapePath(5, .1, 7, x(r.mark), lane)}" fill="#4F9BFF" class="c-ev"/>`]);
     if (r.gap != null) ev.push([r.gap, 'חיישן', `<rect x="${x(r.gap) - 6}" y="${lane - 6}" width="12" height="12" rx="3" fill="url(#g-hatch)" class="c-ev"/>`]);
     if (r.unverified != null && tearState !== 'rejected') ev.push([r.unverified, tearState === 'confirmed' ? 'בבדיקה' : 'דמעה?', `<circle cx="${x(r.unverified)}" cy="${lane}" r="6.5" fill="#FFFFFF" class="c-ev" stroke-dasharray="${tearState === 'confirmed' ? '0' : '3 2'}"/>`]);
     ev.forEach(([i, label, mark], k) => {
