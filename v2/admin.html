@@ -58,7 +58,7 @@
     <select id="who" aria-label="מה להציג בתצוגה המקדימה"></select>
     <svg id="previewSvg"></svg>
     <div class="row"><button type="button" id="play">עצור</button><input type="range" id="scrub" min="0" max="24" step=".05" value="0" aria-label="זמן בסיפור"></div>
-    <p class="hint">{pct}, {gap} ו־{name} מתמלאים לבד: האחוז, הפער והשם.</p>
+    <p class="hint">{pct}, {gap}, {name}, {feel}, {shown} ו־{held} מתמלאים לבד: אחוזים, שם, רגש ודקות.</p>
   </aside>
 </div>
 
@@ -71,15 +71,9 @@
 <script src="story.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const UI_FIELDS = [
-    ['intro', 'פתיחה · השורה מתחת לשם'], ['led', 'סצנה 1 · הכותרת מעל הרגש'], ['share', 'סצנה 1 · השורה מתחת לרגש ({pct})'],
-    ['measured', 'סצנה 2 · הכותרת'], ['when', 'סצנה 2 · הכותרת של ציר היום'],
-    ['outIn', 'סצנה 3 · הכותרת'], ['gap', 'סצנה 3 · הפער ({gap})'], ['soft', 'סצנה 3 · קצה רך'], ['sharp', 'סצנה 3 · קצה חד'],
-    ['outside', 'סצנה 3 · סימון בחוץ'], ['inside', 'סצנה 3 · סימון בפנים'],
-    ['meaningUp', 'סצנה 3 · המשפט כשבפנים היה חד יותר'], ['meaningDown', 'סצנה 3 · המשפט כשבפנים היה רך יותר'],
-    ['feelings', 'סצנה 4 · הכותרת'], ['summaryTitle', 'תמונת הסיכום · הכותרת ({name})'],
-  ];
-  const DAY_FIELDS = [['unit', 'מה נמדד · יחידה (סצנה 2)'], ['label', 'מתי · הכיתוב של ציר היום'], ['b', 'סצנה 5 · השורה הראשונה (העובדה)'], ['s', 'סצנה 5 · השורה השנייה (מה שהנתונים מוסיפים)']];
+  // every line the story says; each field is labelled with its text in the file
+  const UI_FIELDS = Object.keys(COPY_DEFAULT.ui).map(k => [k, `${k} · ${COPY_DEFAULT.ui[k]}`]);
+  const DAY_FIELDS = [['unit', 'מה נמדד · היחידה של המספר בכרטיס השיתוף'], ['label', 'מתי (לא מוצג בסיפור כרגע)'], ['b', 'העובדה (לא מוצג בסיפור כרגע)'], ['s', 'מה שהנתונים מוסיפים (לא מוצג בסיפור כרגע)']];
 
   // edit a deep copy; COPY (what the story reads) follows every keystroke
   const draft = JSON.parse(JSON.stringify(COPY));
@@ -107,7 +101,7 @@
     h.append(title);
     if (previewKey) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'הצג'; b.onclick = () => { $('who').value = previewKey; rebuild(); }; h.append(b); }
     g.append(h);
-    fields.forEach(([k, label]) => g.append(field(label, [...base, k], k === 'b' || k === 's' || k.startsWith('meaning'))));
+    fields.forEach(([k, label]) => g.append(field(label, [...base, k], k === 'b' || k === 's' || k === 'what' || k.startsWith('nextWhy'))));
     parent.append(g);
   };
   const section = (title, note) => { const s = document.createElement('section'); s.innerHTML = `<h2>${title}<small>${note}</small></h2>`; forms.append(s); return s; };
@@ -125,7 +119,7 @@
     inp.addEventListener('input', () => { draft.motion[k] = +inp.value; out.value = (+inp.value).toFixed(2); Object.assign(S_GRETA, draft.motion); dirty(); });
     wrap.append(label, inp, out); mg.append(wrap);
   });
-  const sp = section('ששת הפרופילים', 'מה שמבקר מקבל אחרי שהוא כותב שם');
+  const sp = section('חמשת הפרופילים', 'מה שמבקר מקבל אחרי שהוא כותב שם');
   Object.keys(draft.profiles).forEach(emo => group(sp, EMO[emo].he, emo, DAY_FIELDS, ['profiles', emo], 'p:' + emo));
   const sw = section('השבוע', 'הסיפורים בעמוד הסיכום השבועי');
   DAYS.forEach((d, i) => group(sw, `${d.day} · ${EMO[d.emo].he}`, d.emo, DAY_FIELDS, ['week', i], 'w:' + i));
@@ -142,7 +136,7 @@
     const [kind, key] = who.value.split(':');
     let day;
     if (kind === 'p') day = makeDay({ name: 'יהונתן', date: new Date(), top: key });
-    else { const d = DAYS[+key], seed = nameSeed(DEMO_NAME, d.date); day = { ...d, ...draft.week[+key], name: DEMO_NAME, seed, ...genMix(seed, d.emo) }; }
+    else { const d = DAYS[+key], seed = nameSeed(DEMO_NAME, d.date); day = { ...d, ...draft.week[+key], name: DEMO_NAME, seed, ...genMix(seed, d.emo, d) }; }
     story = createStory($('previewSvg'), day);
   }
   let playing = true, t0 = performance.now(), held = 0;

@@ -39,7 +39,7 @@
 <main>
   <header>
     <h1>מה עבר עליך היום.</h1>
-    <p>שבוע של אדם אחד, שבעה סיכומים יומיים. כל אחד הוא סיפור קצר של פחות מדקה: השם, הרגש שהוביל, מה נמדד ומתי, הפער בין בחוץ לבפנים, והיום כולו ברגשות. כמו סטורי: לחיצה בצד שמאל של פוסטר עוברת לבא, בצד ימין לקודם, ובאמצע עוצרת. <a href="live.html">לגרסה החיה</a>.</p>
+    <p>wheep הוא תליון שמודד מה גבר מרגיש. כאן שבוע של אדם אחד, שבעה סיכומים יומיים. כל אחד הוא סיפור קצר: הרגש שהוביל את היום, כמה ממנו הוא הראה וכמה החזיק בפנים, ליד אנשים ולבד. לכל רגש יש צורה משלו: כשהיא רגועה, הרגש יצא. כשהיא מתוחה, הוא נשאר בפנים. כמו סטורי: לחיצה בצד שמאל של פוסטר עוברת לבא, בצד ימין לקודם, ובאמצע עוצרת. <a href="live.html">לגרסה החיה</a>.</p>
   </header>
   <div class="grid" id="grid"></div>
 </main>
@@ -59,7 +59,7 @@
   const stories = DAYS.map((d, i) => {
     if (one !== null && +one !== i + 1) return null;
     const seed = nameSeed(DEMO_NAME, d.date);
-    const day = { ...d, name: DEMO_NAME, seed, ...genMix(seed, d.emo) };
+    const day = { ...d, name: DEMO_NAME, seed, ...genMix(seed, d.emo, d) };
     const card = document.createElement('figure'); card.className = 'card';
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'poster');

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16130F">
 <title>WHEEP · תחזית רגשית</title>
-<link rel="icon" href="favicon.svg?v=98" type="image/svg+xml">
-<link rel="apple-touch-icon" href="favicon.svg?v=98">
-<link rel="stylesheet" href="wheep.css?v=98">
+<link rel="icon" href="favicon.svg?v=100" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg?v=100">
+<link rel="stylesheet" href="wheep.css?v=100">
 <link rel="stylesheet" href="switch.css">
 <script>document.documentElement.classList.add('track');   // one skin: the dark tracker</script>
 </head>
@@ -21,8 +21,8 @@
 <aside class="exhibit" aria-label="על האבטיפוס">
   <p class="exhibit-name"><span class="lockup" data-logo role="img" aria-label="wheep"></span></p>
   <p class="exhibit-line">אבטיפוס ספקולטיבי · דצמבר 2026</p>
-  <p class="exhibit-text">מה אם גבריות הייתה נמדדת בבכי, הדחקה ושחרור כעסים, ולא בכמה אתה חזק, כמה אתה עשיר וכמה הגוף שלך מתאושש אחרי אימון?</p>
-  <p class="exhibit-fine">הנתונים, האנשים וקופת רווחה באפליקציה בדיוניים.</p>
+  <p class="exhibit-text">מה אם גבריות הייתה נמדדת בבכי, בבושה שסיפרת ובכעס ששיתפת, ולא בכמה אתה חזק, כמה אתה עשיר וכמה הגוף שלך מתאושש אחרי אימון?</p>
+  <p class="exhibit-fine">הנתונים והאנשים באפליקציה בדיוניים.</p>
 </aside>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -47,17 +47,17 @@
 
       <!-- היום -->
       <section class="screen is-active" id="screen-today" role="tabpanel" aria-labelledby="tab-today" tabindex="-1">
-        <!-- the tracker's skeleton: date, three dials, a coach line, the day's log. Only what is measured changed. -->
+        <!-- the tracker's skeleton: date, the rings, a coach line, the day's log. Only what is measured changed. -->
         <header class="dash-head">
-          <span class="patch-chip" title="שרשרת WHEEP · מחוברת"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2c.5 7 3.5 10 7 10s6.5-3 7-10"/><path class="pd" data-shape="5 .3 4.6 12 16.6"/></svg><b class="num">64%</b></span>
+          <span class="patch-chip" title="שרשרת WHEEP · מחוברת"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2c.5 7 3.5 10 7 10s6.5-3 7-10"/><path class="pd" data-shape="3 .2 4.6 12 16.6"/></svg><b class="num">64%</b></span>
           <div class="dnav">
             <button type="button" class="dnav-btn" id="dnav-prev" aria-label="יום קודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
             <h1 class="dnav-day"><span id="hero-day">היום</span><small id="dnav-date">ג׳ <span class="num">15.12</span></small></h1>
             <button type="button" class="dnav-btn" id="dnav-next" aria-label="יום הבא"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
           </div>
         </header>
-        <!-- the rings: Activity's concentric set (Jakob's law). One colour per measure, MPL in the middle. -->
-        <section class="hero rings-card" aria-label="שלושת המדדים">
+        <!-- the rings: Activity's concentric set (Jakob's law). One ring per feeling, five in all, MPL in the middle. -->
+        <section class="hero rings-card" aria-label="חמשת הרגשות היום">
           <div class="rings" id="dials"></div>
         </section>
 
@@ -69,12 +69,11 @@
             <span class="alert-head">
               <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21.5 20h-19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.1" fill="currentColor"/></svg>
               <span class="alert-title">אזהרת לחץ גבוה</span>
-              <span class="alert-src">קופת רווחה</span>
               <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
             </span>
             <span class="alert-more" id="alert-more" hidden>
-              <span class="alert-body">מדד לחץ הגבריות (MPL) עומד על <b class="num">775</b> ועולה ברציפות כבר <b class="num">12</b> ימים. אף אחד מארבעת המדדים לא השתחרר מאז <b class="num">3</b> בדצמבר.</span>
-              <span class="alert-body">בתוקף עד יום ו׳, <span class="num">20:00</span>. ההתראה תוסר אוטומטית כשאחד המדדים ישתחרר.</span>
+              <span class="alert-body">מדד לחץ הגבריות (MPL) עומד על <b class="num">775</b> ועולה ברציפות כבר <b class="num">12</b> ימים. מאז <b class="num">3</b> בדצמבר רוב מה שהרגשת נשאר בפנים.</span>
+              <span class="alert-body">בתוקף עד יום ו׳, <span class="num">20:00</span>. ההתראה תוסר אוטומטית כשה-MPL יירד מתחת ל-<span class="num">600</span>.</span>
             </span>
           </button>
           <button class="coach-help" type="button" id="coach-help">מה אני יכול לעשות?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
@@ -111,7 +110,7 @@
         </div>
 
             </div>
-            <p class="hero-range"><span><b class="num">12</b> ימים בלי שחרור</span><span>תחזית ו׳: <b class="num">60%</b></span></p>
+            <p class="hero-range"><span><b class="num">12</b> ימים בלי בכי</span><span>תחזית ו׳: <b class="num">60%</b></span></p>
           </section>
 
           <section class="panel acts-panel" aria-labelledby="acts-h">
@@ -129,9 +128,9 @@
         </details>
       </section>
 
-      <!-- רווחה -->
+      <!-- כוכבים -->
       <section class="screen" id="screen-gain" role="tabpanel" aria-labelledby="tab-gain" tabindex="-1" hidden>
-        <header class="page-head"><h1 class="page-title">רווחה</h1></header>
+        <header class="page-head"><h1 class="page-title">כוכבים</h1></header>
         <p class="gain-sub">כוכבים על מה שיצא החוצה. אין טבלה, אף אחד לא רואה כמה יש לך.</p>
         <section class="panel gain-wallet" aria-labelledby="gain-h">
           <h2 class="sr-only" id="gain-h">היתרה שלך</h2>
@@ -148,7 +147,7 @@
           <ul class="earn" id="earn"></ul>
         </section>
         <section class="panel" aria-labelledby="shop-h">
-          <div class="panel-row"><h2 class="panel-h" id="shop-h">לממש</h2><span class="panel-meta">בשיתוף קופת רווחה</span></div>
+          <h2 class="panel-h" id="shop-h">לממש</h2>
           <ul class="shop" id="shop"></ul>
           <button type="button" class="shop-more" id="shop-more" hidden></button>
         </section>
@@ -162,8 +161,9 @@
         <section class="panel emo-radar" aria-labelledby="radar-h">
           <h2 class="sr-only" id="radar-h">עוצמת הרגשות השבוע</h2>
           <svg id="radar" viewBox="0 0 340 360" role="img"></svg>
+          <ul class="radar-key" aria-hidden="true"><li class="k-out">יצא החוצה</li><li class="k-in">נשאר בפנים</li></ul>
         </section>
-        <div class="emo-pick" id="emo-pick" role="radiogroup" aria-label="בחירת יבשה"></div>
+        <div class="emo-pick" id="emo-pick" role="radiogroup" aria-label="בחירת רגש"></div>
         <section class="panel emo-det" id="emo-det" aria-live="polite"></section>
       </section>
 
@@ -189,8 +189,8 @@
         </header>
 
         <section class="panel" aria-labelledby="ch1">
-          <div class="panel-row"><h2 class="panel-h" id="ch1">MPL <small>מדד לחץ גבריות · 0–1000</small></h2><p class="panel-val mpl-val"><b class="num" id="press-now">775</b><span id="press-delta"></span></p></div>
-          <svg class="chart" id="chart-press" viewBox="0 0 340 222" role="img" aria-label="גרף מדד לחץ הגבריות"></svg>
+          <div class="panel-row"><h2 class="panel-h" id="ch1">MPL <small>מדד לחץ גבריות · 0–1000</small></h2><p class="panel-val mpl-val"><b class="num" id="mpl-now">775</b><span id="mpl-delta"></span></p></div>
+          <svg class="chart" id="chart-mpl" viewBox="0 0 340 222" role="img" aria-label="גרף מדד לחץ הגבריות"></svg>
         </section>
 
         <section class="panel forecast" aria-labelledby="week-h">
@@ -208,7 +208,7 @@
         </section>
 
         <section class="panel" aria-labelledby="mw-h" data-only="month">
-          <div class="panel-row"><h2 class="panel-h" id="mw-h">ארבעת המדדים <small>לפי שבוע</small></h2></div>
+          <div class="panel-row"><h2 class="panel-h" id="mw-h">חמשת הרגשות <small>לפי שבוע · יצאו מתוך מה שהורגש</small></h2></div>
           <table class="mw-table" id="measures-weeks"></table>
           <p class="mw-key" id="mw-key"></p>
         </section>
@@ -219,9 +219,9 @@
         </section>
 
         <dl class="stats">
-          <div><dt>ימים בלי שחרור</dt><dd><b class="num">12</b> ימים</dd></div>
-          <div><dt>ימי שחרור החודש</dt><dd><b class="num">1</b> מתוך <b class="num">15</b></dd></div>
-          <div><dt>המדד שזז הכי הרבה</dt><dd>שיחות עומק</dd></div>
+          <div><dt>ימים בלי בכי</dt><dd><b class="num">12</b> ימים</dd></div>
+          <div><dt>ימי בכי החודש</dt><dd><b class="num">1</b> מתוך <b class="num">15</b></dd></div>
+          <div><dt>הרגש שיצא הכי הרבה</dt><dd>שמחה</dd></div>
         </dl>
       </section>
 
@@ -239,7 +239,7 @@
           <svg class="patch" viewBox="0 0 120 80" aria-hidden="true">
             <defs><radialGradient id="g-patch" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".06"/></radialGradient></defs>
             <path d="M18 2C21 32 38 42 60 42S99 32 102 2" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 5"/>
-            <path data-shape="5 .3 13 60 58" fill="url(#g-patch)"/>
+            <path data-shape="3 .2 13 60 58" fill="url(#g-patch)"/>
             <circle cx="60" cy="58" r="3.5" fill="#4F9BFF"/>
           </svg>
           <div>
@@ -268,15 +268,6 @@
           <label class="row"><span>אזהרות לחץ גבוה</span><input type="checkbox" class="switch" checked></label>
           <label class="row"><span>תחזית בוקר ב-<span class="num">7:00</span></span><input type="checkbox" class="switch" checked></label>
         </section>
-
-        <section class="panel privacy" aria-labelledby="prv-h">
-          <h2 class="panel-h" id="prv-h">פרטיות</h2>
-          <label class="row"><span>שיתוף נתונים עם קופת רווחה</span><input type="checkbox" class="switch" id="share"></label>
-          <div class="share-out" id="share-out" aria-live="polite" hidden>
-            <p class="share-num num">12%</p>
-            <p>הנחה בפרמיה החודשית. השיתוף יתחיל ב-<span class="num">1.1.2027</span>.</p>
-          </div>
-        </section>
       </section>
     </main>
 
@@ -296,7 +287,7 @@
       </button>
       <button role="tab" id="tab-gain" aria-controls="screen-gain" aria-selected="false" data-tab="gain" tabindex="-1">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5v-15h6a3.5 3.5 0 0 1 3.5 3.5v6.5"/><path d="M19 4.5v15h-6a3.5 3.5 0 0 1-3.5-3.5V9.5"/></svg>
-        <span>רווחה</span>
+        <span>כוכבים</span>
       </button>
     </nav>
 
@@ -331,14 +322,9 @@
 
       <div class="about" id="about">
         <h1 class="ab-title" id="ab-h"><span class="app-ic" aria-hidden="true"><svg viewBox="-52 -52 104 104" data-mark><path/></svg></span>מה זה WHEEP</h1>
-        <p class="ab-lead">WHEEP מודד ארבעה דברים בכל יום, וכל אחד מהם הוא צורה: קוצים כשמשהו נשאר בפנים, קווים רכים כשהוא יוצא. הצורה מתארת את המדד, לא אותך.</p>
-        <ul class="ab-map" id="ab-map"></ul>
-        <div class="ab-shape">
-          <svg class="kb kb-a" viewBox="0 0 48 48" aria-hidden="true"><path/></svg>
-          <svg class="kb kb-b" viewBox="0 0 48 48" aria-hidden="true"><path/></svg>
-          <svg class="kb kb-c" viewBox="0 0 48 48" aria-hidden="true"><path/></svg>
-          <p>נשאר בפנים · באמצע · יצא</p>
-        </div>
+        <p class="ab-lead">WHEEP מודד חמישה רגשות. לכל רגש יש משפחת צורות משלו, בשישה שלבים: צורה פשוטה ורכה כשהרגש יוצא, צורה חדה או חנוקה כשהוא נשאר בפנים. הצורה מתארת את הרגש, לא אותך.</p>
+        <ul class="ab-sys" id="ab-sys"></ul>
+        <p class="ab-axis" aria-hidden="true"><span>יצא החוצה</span><span>נשאר בפנים</span></p>
         <button class="ab-go" type="button" id="ab-go">המשך</button>
       </div>
     </section>
@@ -368,7 +354,7 @@
         <h1 class="su-h">מה זה WHEEP</h1>
         <p class="su-lead">מכשיר מעקב, כמו אלה שמודדים צעדים ודופק.<br>רק שהוא מודד את הרגש שלך.</p>
         <ul class="su-what">
-          <li><b>שרשרת מעקב על החזה</b>מודדת בכי, כעס, הדחקה ושיחות עומק.</li>
+          <li><b>שרשרת מעקב על החזה</b>מודדת חמישה רגשות: שמחה, עצב, בושה, כעס וחרדה.</li>
           <li><b>מדדים ויעדים יומיים</b>כמה נשאר בפנים, ומה אפשר להוציא היום.</li>
           <li><b>מצליחים לבטא רגש – ומרוויחים!</b>ומשתפים את החברים בהתקדמות שלכם.</li>
         </ul>
@@ -377,19 +363,19 @@
 
       <div class="su-step" data-step="0" hidden>
         <p class="su-badge">מכשיר חדש · שרשרת WHEEP</p>
-        <svg class="su-patch" viewBox="0 0 160 110" aria-hidden="true"><path class="chain" d="M22 2C26 46 50 60 80 60S134 46 138 2"/><path class="pend" data-shape="5 .3 17 80 86"/><circle class="su-dot" cx="80" cy="89" r="5"/></svg>
+        <svg class="su-patch" viewBox="0 0 160 110" aria-hidden="true"><path class="chain" d="M22 2C26 46 50 60 80 60S134 46 138 2"/><path class="pend" data-shape="3 .2 17 80 86"/><circle class="su-dot" cx="80" cy="89" r="5"/></svg>
         <h1 class="su-h">בוא תראה כמה אתה גבר באמת</h1>
         <ul class="su-log">
           <li><b class="is-out">לא מודד</b>עומס אימון</li>
           <li><b class="is-out">לא מודד</b>צעדים</li>
-          <li><b>מודד</b>עומס הדחקה <bdi class="num">0–21</bdi></li>
-          <li><b>מודד</b>שחרור · בכי</li>
+          <li><b>מודד</b>מה שנשאר בפנים · MPL <bdi class="num">0–1000</bdi></li>
+          <li><b>מודד</b>בכי, ומה שיצא החוצה</li>
         </ul>
         <button class="su-go" type="button">להגדיר</button>
       </div>
 
       <div class="su-step" data-step="1" hidden>
-        <svg class="su-patch" viewBox="0 0 160 110" aria-hidden="true"><path class="chain" d="M22 2C26 46 50 60 80 60S134 46 138 2"/><path class="pend" data-shape="5 .3 17 80 86"/><circle class="su-dot" cx="80" cy="89" r="5"/></svg>
+        <svg class="su-patch" viewBox="0 0 160 110" aria-hidden="true"><path class="chain" d="M22 2C26 46 50 60 80 60S134 46 138 2"/><path class="pend" data-shape="3 .2 17 80 86"/><circle class="su-dot" cx="80" cy="89" r="5"/></svg>
         <h1 class="su-h">ענוד את השרשרת</h1>
         <p class="su-lead">התליון נח על עצם החזה, מתחת לגרון.</p>
         <p class="su-status" id="su-pair" aria-live="polite">מחפש שרשרת…</p>
@@ -450,7 +436,7 @@
 </div>
 
 
-<script src="v2/shape.js?v=98"></script>
-<script src="app.js?v=98"></script>
+<script src="v2/shape.js?v=100"></script>
+<script src="app.js?v=100"></script>
 </body>
 </html>

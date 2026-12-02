@@ -36,7 +36,7 @@
   <div class="cap"><span>עכשיו: <b id="now"></b></span><span>הלוגו לא נראה פעמיים אותו דבר</span></div>
 
   <h2>איך זה עובד</h2>
-  <p class="note">הסימן הוא צורת הרגש, והוא נודד ביניהם: פחד, הנאה, עצב, שחרור, בושה, כעס, הדחקה. כשהרגש kiki, האותיות נעשות דקות וחדות; כשהוא bouba, הן מתעבות ומתעגלות. Greta Serif משתנה בציר wght מ־0 עד 100, וכל אות זזה בעיכוב קטן אחרי קודמתה, כמו נשימה.</p>
+  <p class="note">הסימן הוא צורת הרגש, והוא נודד בין חמשת הרגשות: עצב, שמחה, חרדה, כעס, בושה, ובחזרה. כל רגש נמס אל השכן שלו, ובינתיים הצורה נעה בין שישת השלבים שלה. כשהיא בקיצון (חדה או חנוקה, נשאר בפנים), האותיות נעשות דקות; כשהיא בצורת הבסיס (רכה, יוצא החוצה), הן מתעבות. Greta Serif משתנה בציר wght מ־0 עד 100, וכל אות זזה בעיכוב קטן אחרי קודמתה, כמו נשימה.</p>
 
   <h2>שמונה רגעים מתוך אינסוף</h2>
   <div class="frames" id="frames"></div>
@@ -46,7 +46,39 @@
 </main>
 <script src="shape.js"></script>
 <script>
-  const ORDER = Object.keys(EMO);                    // fear … press, n = 3 … 9
+  /* Paper: the wrapped's grain tile (a copy of story.js → grainTile()), laid over the whole page, overlay at 20%, half scale. */
+  let GRAIN_URL = null;
+  function grainTile() {
+    if (GRAIN_URL) return GRAIN_URL;
+    const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d');
+    // soft mottling: a coarse random grid drawn up with smoothing, tiled 3×3 so the edges meet
+    const m = document.createElement('canvas'); m.width = m.height = 24;
+    const mx = m.getContext('2d'), mi = mx.createImageData(24, 24);
+    for (let i = 0; i < mi.data.length; i += 4) { const v = 128 + (Math.random() - .5) * 46; mi.data[i] = mi.data[i + 1] = mi.data[i + 2] = v; mi.data[i + 3] = 255; }
+    mx.putImageData(mi, 0, 0);
+    x.imageSmoothingEnabled = true;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) x.drawImage(m, dx * N, dy * N, N, N);
+    // fine grain on top
+    const im = x.getImageData(0, 0, N, N);
+    for (let i = 0; i < im.data.length; i += 4) { const g = (Math.random() - .5) * 70; im.data[i] += g; im.data[i + 1] += g; im.data[i + 2] += g; }
+    x.putImageData(im, 0, 0);
+    // fibres: short soft strokes, light and dark
+    for (let f = 0; f < 140; f++) {
+      const px = Math.random() * N, py = Math.random() * N, a = Math.random() * Math.PI, l = 6 + Math.random() * 22;
+      x.strokeStyle = Math.random() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.3)'; x.lineWidth = .6 + Math.random() * .8;
+      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * .5 + (Math.random() - .5) * 6, py + Math.sin(a) * l * .5 + (Math.random() - .5) * 6, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+    }
+    return (GRAIN_URL = c.toDataURL('image/png'));
+  }
+  { const g = document.createElement('div');
+    g.style.cssText = `position:fixed;inset:0;z-index:9;pointer-events:none;mix-blend-mode:overlay;opacity:.2;background:url(${grainTile()}) 0 0/256px 256px`;
+    document.body.append(g); }
+</script>
+<script>
+  // up the ids and back down (3 … 7 … 3): every step is between neighbours, which shapePath can blend
+  const UP = Object.keys(EMO).sort((a, b) => EMO[a].n - EMO[b].n);
+  const ORDER = [...UP, ...UP.slice(1, -1).reverse()];
   const LETTERS = 'wheep';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -58,12 +90,13 @@
     const a = EMO[ORDER[i]], b = EMO[ORDER[(i + 1) % ORDER.length]];
     const m = f < .7 ? 0 : (f - .7) / .3;              // hold 70%, melt 30%
     const ease = m * m * (3 - 2 * m);
-    // n wraps 9 → 3 through a soft blob so the jump never shows
-    const n = b.n > a.n ? a.n + (b.n - a.n) * ease : (ease < .5 ? a.n : b.n);
-    const k = .5 + .5 * Math.sin(t / 1700 + i);        // quality breathes bouba ↔ kiki
-    const blob = b.n < a.n ? Math.sin(Math.PI * ease) : 0; // round off during the wrap
-    return { n, k: k * (1 - blob) + .34 * blob, color: ease < .5 ? a.c : b.c, he: (ease < .5 ? a : b).he, t };
+    const n = a.n + (b.n - a.n) * ease;                // fractional only while melting
+    const k = .5 + .5 * Math.sin(t / 1700);            // quality breathes: base shape ↔ extreme
+    return { n, k, color: ease < .5 ? a.c : b.c, he: (ease < .5 ? a : b).he, t };
   }
+
+  // the families have an up (the M, the trapezoid, the 8), so the mark sways ±6° and never turns over
+  const sway = t => .1 * Math.sin(t / 3000);
 
   function build(el) {
     el.innerHTML = '<svg viewBox="-52 -52 104 104"><path/></svg><span class="word">' +
@@ -71,7 +104,7 @@
     return { path: el.querySelector('path'), spans: el.querySelectorAll('.word span') };
   }
   function paint(L, s, ink = true) {
-    L.path.setAttribute('d', shapePath(s.n, s.k, 50, 0, 0, s.t / 12000));
+    L.path.setAttribute('d', shapePath(s.n, s.k, 50, 0, 0, sway(s.t)));
     L.path.setAttribute('fill', s.color);
     L.spans.forEach((sp, j) => {
       const kj = .5 + .5 * Math.sin(s.t / 1700 - j * .55);     // same breath, delayed per letter
@@ -84,7 +117,7 @@
 
   // frozen moments
   const frames = document.getElementById('frames');
-  const BG = [['var(--paper)', 'var(--ink)'], ['#24211C', '#FFFFFF'], ['#FFD23F', '#16130F'], ['#9B6BFF', '#16130F']];
+  const BG = [['var(--paper)', 'var(--ink)'], ['#24211C', '#FFFFFF'], [EMO.joy.c, '#16130F'], [EMO.cry.c, '#16130F']];
   for (let i = 0; i < 8; i++) {
     const t = 1300 + i * 4100 * 1.07;
     const s = state(t), [bg, fg] = BG[i % 4];
@@ -108,8 +141,8 @@
   function loop(t) {
     const s = state(t);
     paint(hero, s);
-    now.textContent = `${s.he}, ${s.k < .4 ? 'רך' : s.k > .6 ? 'חד' : 'באמצע'}`;
-    icons.forEach(p => { p.setAttribute('d', shapePath(s.n, s.k, 50, 0, 0, t / 12000)); p.setAttribute('fill', s.color); });
+    now.textContent = `${s.he}, ${s.k < .4 ? 'רך' : s.k > .6 ? 'בקיצון' : 'באמצע'}`;
+    icons.forEach(p => { p.setAttribute('d', shapePath(s.n, s.k, 50, 0, 0, sway(t))); p.setAttribute('fill', s.color); });
     if (!reduce) requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

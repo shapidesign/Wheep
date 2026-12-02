@@ -6,22 +6,18 @@ colors:
   white: "#FFFFFF"
   ground: "#16130F"       # documentation and app surfaces are dark, like the app (= ink)
   panel: "#24211C"        # cards, tiles, shape cells on the dark ground
-  fear: "#5FE0D4"
-  joy: "#FFD23F"
-  tears: "#4F9BFF"
-  release: "#5CC95A"
-  shame: "#FF8AC2"
-  anger: "#FF5A36"
-  holding-in: "#B678FF"
-  sadness: "#3D6BFF"
+  joy: "#FFC02E"          # שמחה (key: joy)
+  sadness: "#4F9BFF"      # עצב, measured by crying (key: cry)
+  shame: "#5CC95A"        # בושה (key: shame)
+  anger: "#FF5A36"        # כעס (key: anger)
+  anxiety: "#FF8AC2"      # חרדה (key: fear)
 typography:
-  family: "Greta Serif VF (Latin + Hebrew, one family for everything)"
-  axes: { wght: "0–100", wdth: "0–100 (default 100)", OPTI: "0–100 (default 100)" }
-  italic: "Greta Serif Italic VF, accents only"
+  display: "Secolo 19 · 20 · 21 · 22 (regular cuts, mixed letter by letter, tracking −20)"
+  text: "Greta Serif VF (wght 0–100, wdth, OPTI): reading, units, the name, the logo"
 shape:
   source: shape.js → shapePath(n, k)
-  n: "points per feeling, from 3"
-  k: "0 bouba … 1 kiki"
+  n: "the feeling's id, 3–7; each id is its own shape family"
+  k: "0 the plain base shape (soft, shown) … 1 its extreme (sharp or choked, held in), in six stages"
 ---
 
 # WHEEP v2 · design system
@@ -40,23 +36,25 @@ The system lives on a dark ground (`#16130F`, the same ink the posters use), wit
 
 One generator, `shape.js`: `shapePath(n, k, r, cx, cy, rot)`.
 
-| Feeling | n | colour |
-|---|---|---|
-| פחד fear | 3 | `#5FE0D4` |
-| הנאה joy | 4 | `#FFD23F` |
-| עצב sadness (measured by crying) | 5 | `#4F9BFF` |
-| שחרור release | 6 | `#5CC95A` |
-| בושה shame | 7 | `#FF8AC2` |
-| כעס anger | 8 | `#FF5A36` |
-| הדחקה holding in | 9 | `#B678FF` |
+Five feelings. Each has its own base shape and its own family of six stages, after the hand sketches of 2 Dec 2026, so two feelings are never told apart by colour alone.
 
-- **Hand-cut, naive (after Matisse's cut-outs):** every feeling has its own cut, the same everywhere it appears (`shape.js → cutOf(n)`, seeded by n): at half strength (`SHAPE_HAND = .5`: hand-made, not naive) its lobes differ in length by about ±15% and are a little unevenly spaced, the body is slightly lopsided and squashed, and a few feelings (shame, joy) have a faintly straighter side. n and k still decide the shape; the cut only makes it look made by hand. `SHAPE_HAND = 0` gives back the exact geometric drawing, 1 the fully naive cut. The 3D pendants keep the geometric drawing.
+| Feeling | n | base shape (k = 0) | the six stages | colour |
+|---|---|---|---|---|
+| עצב sadness (measured by crying, key `cry`) | 3 | triangle | round triangle → crisp triangle → hollow triangle → three-armed star | `#4F9BFF` |
+| שמחה joy | 4 | square | square → clover → four-point star, down to a needle | `#FFC02E` |
+| חרדה anxiety (key `fear`) | 5 | trapezoid | soft trapezoid → crisp → round M → jagged M | `#FF8AC2` |
+| כעס anger | 6 | hexagon | hexagon → saw → pinwheel sun, its blades bending further | `#FF5A36` |
+| בושה shame | 7 | circle | circle → peanut → 8 → squashed 8 | `#5CC95A` |
+
+- **n is the feeling's id**, not a number of points: it picks the family (`EMO[key].n`).
+- **k is the feeling's quality, in six stages.** k = 0 is the plain base shape (soft, shown); k = 1 is its extreme (sharp or choked, held in). The stages sit at k = 0, .2, .4, .6, .8, 1 (`STAGE_K`), and every stage fills the same radius. Between two stages the outline blends point by point, so any k is a valid shape; the three M stages of anxiety (k .6 to 1) blend by their corners instead (`mBlend()`), because their peaks sit at different angles and a radial blend grew a second small tip beside each peak. Never draw a shape by hand: pick the feeling and k. `shapes.html` shows all 5 × 6.
+- **Always hand-cut, never perfect geometry (after Matisse's cut-outs).** Scissors don't repeat themselves, so every feeling has its own cut, the same everywhere it appears (`shape.js → cutOf(n)`, seeded by n): its arms are not equal (radial waves on harmonics 1–5 make each one a little longer or shorter and let the edge wander, up to about ±15% of the radius at the worst point), they sit a little early or late round the centre (angle waves, up to about 10°), and the body is squashed by up to 5%. These are the figures at half strength, `SHAPE_HAND = .5`, which is the only setting the system uses: hand-made, not naive. The family and k still decide the shape; the cut only makes it look made by hand. `SHAPE_HAND = 0` (the exact geometric drawing) exists for construction only and is never shown. The 3D pendants (`3d/`) are still the earlier seven shapes and are rebuilt separately.
+- **Always on paper.** A shape is never shown as flat digital colour: the wrapped's paper texture lies over it and its ground (the grain tile from `story.js → grainTile()`: soft mottling, fine grain, a few fibres; blended `overlay` at 20%, at half scale). The story, `shapes.html` and `logo.html` all carry it. The exported files (`shapes-svg/`, `app-icons/`) are the bare cut, because a file can't hold the blend: wherever they are placed, the paper goes over them.
 - **Fill only, never a stroke.** A shape is a solid area of colour: no outline, no stroked version, at any size. (In Figma, new vectors get a default stroke: remove it.)
-- **k** moves through four drawn keyframes: clover (0), soft square (.34), rounded star (.67), needle star (1). Never draw a shape by hand. Pick n and k. Between them the shape follows one continuous curve (Catmull-Rom through the four), so a morph that crosses a drawing never stops on it.
 - **No bands.** A shape is only its own form: no trailing outlines or rings around it.
 - **One shape layer per poster: the hero or the background, never both.** Either the feeling's shape stands in front and carries the day, or one or two background shapes carry it from behind. Scenes where the shape *is* the message (intro, the feeling, outside vs inside) use the hero; scenes led by type or data (what was measured, the day in feelings, the two lines) use the background. The hero is soft outside, its true quality inside. Small shapes appear only as data (one mark per event), never as a swarm.
-- **Background shapes, when the poster has no hero.** One or two large shapes, tone on tone: the ground mixed 8% toward ink (so ink text over them keeps ≥4.5:1 on every feeling) (on the ink ground, `#26221C`). They sit right above the ground, under the frame and the type, placed in the areas the layout leaves empty. They use the feeling's n and take over the hero's story (the main one follows the scene's k: out ↔ in, or back to soft at the end; a second one morphs slowly, 7–11 s), turn slowly and grow in with the scene. Never in a feeling colour, never small, never more than two. (`story.js → ghost()`)
-- n can go fractional for transitions only (the logo melting between feelings). Content always uses a whole n.
+- **Background shapes, when the poster has no hero.** One or two large shapes, tone on tone: the ground mixed 8% toward ink (so ink text over them keeps ≥4.5:1 on every feeling; the lowest, on anger, is 5.2) (on the ink ground, `#26221C`). They sit right above the ground, under the frame and the type, placed in the areas the layout leaves empty. They use the feeling's family and take over the hero's story (the main one follows the scene's k: out ↔ in, or back to soft at the end; a second one morphs slowly, 7–11 s), turn slowly and grow in with the scene. Never in a feeling colour, never small, never more than two. (`story.js → ghost()`)
+- n can go fractional for transitions only, and only between neighbouring ids (the logo melting from one feeling into the next). Content always uses a whole n.
 
 ## 3. Type: Secolo + Greta Serif VF
 
@@ -80,7 +78,7 @@ This is a wrapped for an app: it reveals the day step by step, so a person can t
 | 3 | guess | 8.5 | ink. "איזה רגש הוביל את היום שלך?" Three shapes, each with its feeling's name under it. At 3.4 s the right one turns ink, the others fade, its colour floods the poster from the shape (soft and large enough to cover every corner), the frame turns ink, and the feeling's name lands |
 | 4 | the minutes | 7 | "396" and "דקות של כעס"; one ink square per 10 minutes, filling with the count |
 | 5 | three chapters | 7.5 | morning, afternoon, evening as three bands in the feeling that held each one, its shape cropped by the band, the word in Secolo |
-| 6 | top five | 8 | ink. The five longest stretches, ranked 1–5: shape and word in the feeling's colour, the hours, and a bar of that moment's MPL (0–1000) with the figure riding at its end. MPL per stretch: held-in feelings press it up (holding in ~760, anger ~650, shame ~600, fear ~560), letting out brings it down (tears ~300, joy ~260, release ~160) |
+| 6 | top five | 8 | ink. The five longest stretches, ranked 1–5: shape and word in the feeling's colour, the hours, and a bar of that moment's MPL (0–1000) with the figure riding at its end. MPL per stretch: held-in feelings press it up (anger ~650, shame ~600, anxiety ~560), letting out brings it down (tears ~300, joy ~260) |
 | 7 | the daily portrait | 8.5 | ink. Every stretch of the day becomes its feeling's shape, sized by how long it lasted, packed into one form (`mPack`, seeded: no two portraits alike), each morphing on its own; the top three below |
 | 8 | the type | 8.5 | three modules, top to bottom: the type's name and line; your two shapes side by side (what showed, what was inside, each morphing from soft to what it was) with the gap knocked out of the divider; then the four types as a hairline 2×2 table (outside rows, inside columns, labels outside the cells) where only yours fills, from the reading side (the one filled thing on the poster). The share of men of that type sits in the footer |
 | 9 | the friends | 8 | "מה שלום החברים שלך?" Four friends, each with their daily shape (it holds still: it is their day, not a motion), feeling and gap; the one with the widest gap gets a nudge in an ink box ("אולי תתקשר ל…?") |
@@ -89,17 +87,19 @@ This is a wrapped for an app: it reveals the day step by step, so a person can t
 
 - **One tight grid.** Every poster is the same frame: 56 px margins, 6 columns with 16 px gutters, a progress bar, a top row (name · day and date · wheep) and a bottom row between two hairline rules. Inside it the type is sized to fill its measure (`fit()` measures Greta at wght 100 and Secolo at its widest cut), the data spans the full width, and rules split the poster into modules. No zone is left empty: what the type and data don't fill, the shape layer does. (This replaced the three layouts A · line, B · dial, C · grid.)
 - **The feeling is written once:** the header of scene 1. No repeated depth word.
-- **Copy voice:** second person singular throughout (you felt, you showed, your fear), on the story, the phone and the kiosk. A tracker talking, dry and specific. State what was measured and when, add one fact the person didn't see. Every figure is the feeling's own measure, never a body signal: a count, a duration, the fear index (מדד פחד, 0–1000), or the MPL (מדד לחץ גבריות, 0–1000) for holding in. No pulse anywhere. No melodrama, no lessons.
+- **Copy voice:** second person singular throughout (you felt, you showed, your anxiety), on the story, the phone and the kiosk. A tracker talking, dry and specific. State what was measured and when, add one fact the person didn't see. Every figure is the feeling's own measure, never a body signal: a count, a duration, the anxiety index (0–1000), or the MPL (מדד לחץ גבריות, 0–1000). No pulse anywhere. No melodrama, no lessons.
 - **Copy:** every word lives in `copy.js` (`COPY.ui` for the scene titles, `COPY.profiles` for the six visitor profiles, `COPY.week` for the demo week). `admin.html` edits it with a live preview, saves to this browser (localStorage, so the kiosk machine picks it up) and exports a new `copy.js` to commit.
 - **Data:** `days.js → DAYS` (the weekly demo, for `DEMO_NAME`), or `gen.js → makeDay({ name, date })` (anyone). The day in feelings comes from `genMix(seed, top)`, and the top feeling always leads it.
 
 ## 6. Logo
 
-`wheep` lowercase in Greta Serif VF, plus the shape mark. The mark drifts through all seven feelings (fractional n), and each letter's weight follows the mark's k with a per-letter delay. It never holds one form. A static use is a frozen frame. See `logo.html`.
+`wheep` lowercase in Greta Serif VF, plus the shape mark. The mark drifts through all five feelings, up the ids and back (sadness, joy, anxiety, anger, shame, and down again), so every melt is between neighbours (fractional n). While it drifts its k breathes through the six stages, and each letter's weight follows that k with a per-letter delay: heavy at the base shape, hairline at the extreme. It never holds one form. A static use is a frozen frame. **Every logo has a shape of its own:** the wordmark never appears without a mark, a static logo takes one feeling's shape in that feeling's colour, and logos shown together each take a different feeling. See `logo.html`; in Figma the five are the components `Logo/<feeling>`.
+
+**App icons:** one per feeling, in two styles: **dark** (the shape in its colour on the panel tone `#24211C`, like the app) and **colour** (an ink shape on the feeling, like the posters). The shape is the feeling's hand cut at the stage of its family that still reads at 24 px: joy the clover (stage 3), sadness the hollow triangle (4), anxiety the M (4), anger the saw (3), shame the 8 (4). The later stages thin out to needles and blades that close up at that size; the first ones are a plain square, triangle or circle that could be anyone's. It sits at 62% of a rounded tile with 22% corners. In the dark style the weakest pair, anger on the panel, is 5.2:1. Files: `app-icons/<feeling>-dark.svg` and `-color.svg` for anxiety, joy, sadness, shame and anger (1024 px, vector; rebuild with `node app-icons/make.js`). In Figma it's the component set **App icon** (Feeling × Style).
 
 ## 7. Motion: shapes flow, type snaps, Greta breathes, the story loops
 
-- **Shapes never hold still.** Each poster's shapes grow in (smootherstep), turn, breathe ±2.5% and keep morphing (k). Their quality follows the story: clover ↔ soft square in the intro, soft → the day's outside in scene 1, out ↔ in in scene 2, the inside turning into what it was in scene 3 (1.6 s), back to soft at the end. Data marks pop in with a small overshoot and keep morphing too. The scenes cut (like a story); every element builds in again on the next poster.
+- **Shapes never hold still.** Each poster's shapes grow in (smootherstep), turn, breathe ±2.5% and keep morphing (k). Their quality follows the story: between its softest stages in the intro, soft → the day's outside in scene 1, out ↔ in in scene 2, the inside turning into what it was in scene 3 (1.6 s), back to soft at the end. Data marks pop in with a small overshoot and keep morphing too. The scenes cut (like a story); every element builds in again on the next poster.
 - **Greta, letter by letter:** every letter moves on all three axes on its own (`story-core.js → sLetter`), slowly enough to read: weight as a slow wave along the line plus each letter's own drift (6–12 s), width 70–100 at each letter's pace, optical size swelling over 12 s. Every period is the loop divided by a whole number, so it closes at any pace. `S_GRETA` (amount, and how differently the letters move) is set from the admin page. The intro name grows from hairline to bold first; the two closing lines swap weight once the second has written in.
 - **Secolo snaps:** every letter cuts to another of 19–22 every 0.4 s (each on its own offset, so the word stays mixed) on the feeling word, the figures and the shares. The feeling word starts with wide letter spacing and pulls tight to −20.
 - **Paper and frame rate, after Vox explainers:** the story is drawn at 15 frames a second: the eases stay smooth, the frames step. Each drawn frame the paper texture shifts and every shape trembles very slightly (±0.2% size, ±1 px): a faint boil. Shapes are never rigid: their edge ripples softly (a slow two-harmonic wave, 1.2%), and more while they are changing (up to 6%, follow-through), via `shapePath(…, flow)`. Shapes that hold still (the friends') neither boil nor ripple. The texture is one 512 px tile made once per page: soft mottling, fine grain and a few fibres, drawn at half scale and blended `overlay` at 20%, so it stays a fine paper on a 50" screen; it is in the shared picture too.
@@ -116,7 +116,7 @@ This is a wrapped for an app: it reveals the day step by step, so a person can t
 - **Fit and wrap at the heaviest weight.** Greta breathes up to wght 100, so text is measured at 100. Names and units shrink to fit their width; sentences wrap to their column (web: measured tspans; AE: paragraph text boxes).
 - **No orphans:** wrapped lines are balanced (the narrowest width that keeps the same number of lines), and a last line of one word pulls one more down.
 - **Performance:** only scenes on screen are drawn, a letter is restyled only when its rounded axes change, and the week page draws only the stories in view.
-- **Contrast:** ink on the feeling, white on ink; every pair is ≥4.5:1 (the weakest, ink on anger red, is 6.0). The seven feeling colours go around the whole wheel (red, yellow, green, aqua, blue, violet, pink), so no two are alike: the closest pair is 42 ΔE apart (it was 28, with joy, fear and shame all yellow-orange). The hero is placed in columns the type doesn't use (or bleeds off an edge), so ink type never sits on the ink shape; background shapes are tone on tone, so type reads over them. The "now" mark is ink, because white disappears on the light feelings.
+- **Contrast:** ink on the feeling, white on ink; every pair is ≥4.5:1. Ink `#16130F` on each feeling: joy 11.3, shame 8.8, anxiety 8.5, sadness 6.6, anger 6.0 (5.97, the weakest); white on ink is 18.6. White on a feeling never reaches 4.5 (1.6–3.1), which is why type on a feeling is always ink. The five colours sit apart on the wheel (red, yellow-orange, green, blue, pink): the closest pair, joy and anger, is 59 ΔE apart (CIE76; the seven were 42 at their closest), then anxiety–sadness and anxiety–anger at 64. By ΔE2000 the closest is anger and anxiety, 30, so those two rely on their shapes as well (hexagon against trapezoid). The hero is placed in columns the type doesn't use (or bleeds off an edge), so ink type never sits on the ink shape; background shapes are tone on tone, so type reads over them. The "now" mark is ink, because white disappears on the light feelings.
 
 ## 8. Files
 
@@ -130,6 +130,10 @@ This is a wrapped for an app: it reveals the day step by step, so a person can t
 - **Share:** on each day's last poster the phone offers "שתף את הפוסטר שלך": `summary.js → sharePoster()` renders that poster to a PNG (the story itself, drawn off screen with the fonts embedded) and opens the share sheet with the image, a line and the link to the person's story. Without a share sheet the image downloads and the link is copied. "שמור תמונה" saves the same picture (a JPEG, about 1.5 MB, because the grain doesn't compress as PNG).
 - `copy.js` / `admin.html`: all the words (scene titles, feeling names, profiles, the week) and how the text moves, and the page to edit them.
 - The After Effects build still uses the earlier layout A and letter motion; it is updated separately.
+- `shape.js`: the five feelings (`EMO`: key, id, names, colour), the six stages (`STAGE_K`) and `shapePath()`. `shapes.html` is the reference page: all 5 × 6 stages, and one live shape to move through k.
+- `shapes-svg/`: the 6 stages of each feeling as SVG, 30 files (`anxiety-1.svg` … `shame-6.svg`, k = 0 … 1 in 5 steps, hand cut as in `shape.js`), plus `overview.png`. Rebuild with `node shapes-svg/make.js`.
+- `app-icons/`: the ten app icons (five feelings × dark, colour). `print-colors.md`: the CMYK builds of the five colours.
+- Figma (wheep-shapes › Design System): `WHEEP v2 — Design System` (dark), variables `WHEEP v2` (the five feelings' base/light/dark/ghost, `shape/id/<feeling>`, ink, white, panel, ghost-ink, grid), text styles `Display/*`, `Text/*`, `Logo/*`, `Doc/*`, the 30 shape components `Shape/<feeling>/1–6`, the **App icon** set, the five logos `Logo/<feeling>`, and wireframes of the 11 stories on the 6-column grid (1/3 scale). The wireframes still carry feeling names from the earlier seven and are updated with the story.
 - `story-core.js`: the story's timeline (pace, scene times, build-ups, the shape's places and states, per-letter Greta), in ES5, shared by the web and pasted into every After Effects expression.
 - **After Effects:** `ae/wheep-wrapped.aep`, one comp per story (`STORY NN · …`) plus `ALL · N stories`. Each story has a CONTROLS null (k out, k in, points, five colours), and every text layer is editable. Source Text expressions handle the Secolo cuts, per-letter Greta (`setFont(…, i, 1)` on registered wght/wdth/OPTI instances), the letter write-in (an opacity animator), the count-up and letter spacing (`setFont` / `setText` / `setTracking`).
   - Week: `node ae/make.js`. Any people: `node ae/make.js --names "נועה,אבי"` (generated like the live page). Then run `ae/build.jsx` in AE (File › Scripts › Run Script File).

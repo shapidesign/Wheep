@@ -76,7 +76,7 @@
   <div class="top"><svg viewBox="-52 -52 104 104" aria-hidden="true"><path id="topMark" fill="#fff"/></svg><span>wheep</span></div>
   <svg class="hero-mark" viewBox="-60 -60 120 120" aria-hidden="true"><path id="bigMark" fill="#fff"/></svg>
   <h1 id="askTitle">היום שלך, בסיכום אחד.</h1>
-  <p class="sub">החיישן מדד את היום שלך. נחבר אותו, ותקבל סיפור קצר על מה שהרגשת ומתי.</p>
+  <p class="sub">wheep הוא תליון שמודד מה גבר מרגיש. נחבר את שלך, ותקבל סיפור קצר על היום: מה הרגשת, מה הראית ומה החזקת בפנים.</p>
   <form id="form" novalidate>
     <label for="name">איך קוראים לך?</label>
     <input id="name" name="name" autocomplete="given-name" maxlength="20" required placeholder="השם שלך">
@@ -127,8 +127,8 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
 
-  // idle mark: drifts through all seven feelings (the logo's behaviour)
-  const FEELS = Object.keys(EMO);   // not KEYS: shape.js owns that name
+  // idle mark: drifts through the five feelings in the order of their ids, so each melts into its neighbour (the logo's behaviour)
+  const FEELS = Object.keys(EMO).sort((a, b) => EMO[a].n - EMO[b].n);   // not KEYS: shape.js owns that name
   function markAt(t) {
     const pos = (t / 2600) % FEELS.length, i = Math.floor(pos), f = pos - i;
     const a = EMO[FEELS[i]].n, b = EMO[FEELS[(i + 1) % FEELS.length]].n;
@@ -181,7 +181,7 @@
     playName(name);
   }
 
-  // 3 · the stories (full screen): today first, then the five days before it, each led by a different feeling.
+  // 3 · the stories (full screen): today first, then the four days before it, each led by a different feeling.
   //     Tap the left side for the next scene, the right side for the one before (mirrored, for Hebrew);
   //     swipe for another day; hold to pause. The name stays editable: a new name starts the stories again in it.
   let week = [], d = 0, current = null;

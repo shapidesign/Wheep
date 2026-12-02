@@ -12,7 +12,7 @@
     const step = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 4; el.textContent = Math.round(from + (to - from) * e).toLocaleString('he-IL'); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   };
-  // the points fly from where they were earned to the רווחה tab
+  // the points fly from where they were earned to the stars tab
   const flyPts = (txt, from) => {
     if (reduced) return;
     const ph = document.querySelector('.phone'), box = ph.getBoundingClientRect(), sc = box.width / ph.offsetWidth || 1;
@@ -25,36 +25,24 @@
     ph.appendChild(el);
     el.addEventListener('animationend', () => ph.removeChild(el), { once: true });
   };
-  // WHEEP palette. Colour means a measure or a feeling, never decoration; UI, people and stars stay neutral.
-  // Mirrored as --m-* in wheep.css.
-  const PAL = {
-    cry: '#4F9BFF',      // בכי
-    anger: '#FF5A36',    // כעס
-    press: '#B678FF',    // הדחקה
-    talk: '#FF9F1C',     // שיחות עומק
-    release: '#5CC95A',  // שחרור
-    joy: '#FFD23F',      // הנאה
-    fear: '#5FE0D4',     // פחד
-    sad: '#4F9BFF',      // עצב: the feeling crying measures, in the tears colour
-    shame: '#FF8AC2',    // בושה
-    silence: '#B0AEAB',  // שתיקה: grey on purpose, nothing came out
-    person: '#2F2B25',   // avatars: people are not measures
-  };
-  /* v2: one shape language (shape.js). n = points, owned by each feeling; k = 0 bouba (let out) … 1 kiki (held in).
-     The shape's sharpness is the message: what is held in reads sharp, what got out reads soft. */
-  const FN = { fear: 3, joy: 4, talk: 4, cry: 5, sad: 5, release: 6, empathy: 6, shame: 7, anger: 8, press: 9, silence: 9 };
-  // sharper = more held in, for every feeling, joy included. These are the defaults for a logged event of each kind;
-  // wherever there is data (out %, progress, a tagged moment) the shape takes its sharpness from the data instead
-  const FK = { fear: .75, joy: .1, talk: .15, cry: .1, sad: .6, release: 0, empathy: .05, shame: .75, anger: .9, press: .95, silence: .6 };
+  // WHEEP palette: five feelings, five colours, read from shape.js (EMO). Colour means a feeling, never decoration;
+  // UI, people and stars stay neutral. Mirrored as --m-* in wheep.css.
+  const KEYS = Object.keys(EMO);                                   // joy, cry (sadness), shame, anger, fear (anxiety)
+  const PAL = { ...Object.fromEntries(KEYS.map((k) => [k, EMO[k].c])), mute: '#B0AEAB', person: '#2F2B25' };
+  /* one shape language (shape.js): every feeling has its own family (n = EMO[x].n) in six stages.
+     k = 0 the plain base shape (shown) … 1 its extreme, sharp or choked (held in). Holding in is a stage, not a colour:
+     wherever there is data (out %, a tagged moment) the shape takes its stage from the data. */
+  const FN = Object.fromEntries(KEYS.map((k) => [k, EMO[k].n]));
+  const ID_K = .4;   // no data: the third stage, where each family reads on its own even at 14 px
   // success moves the shape: k is the target, SHAPE_K the drawn value; morph() eases one toward the other
   const SHAPE_K = new Map();
   const shapeEl = (id, n, k, r, cx, cy, fill, extra = '') => {
     const k0 = SHAPE_K.get(id) ?? k;
     return `<path data-id="${id}" data-n="${n}" data-k="${k.toFixed(3)}" data-r="${r}" data-cx="${cx}" data-cy="${cy}" d="${shapePath(n, k0, r, cx, cy, 0, 120)}" fill="${fill}"${extra}/>`;
   };
-  const fig = (key, color, cls = 'fig', x, y, size = 48, k = FK[key]) => {
+  const fig = (key, color, cls = 'fig', x, y, size = 48, k = ID_K, tag = '') => {
     const pos = x == null ? '' : ` x="${x}" y="${y}" width="${size}" height="${size}"`;
-    return `<svg class="${cls}" viewBox="-52 -52 104 104"${pos} aria-hidden="true">${shapeEl(`${cls}:${key}:${x ?? ''}`, FN[key] || 9, k ?? .5, 50, 0, 0, color)}</svg>`;
+    return `<svg class="${cls}" viewBox="-52 -52 104 104"${pos} aria-hidden="true">${shapeEl(`${cls}:${key}:${x ?? ''}${tag}`, FN[key], k, 50, 0, 0, color)}</svg>`;
   };
 
   // the morph: every visible shape eases toward its target sharpness and keeps a slow breath, so none ever freezes
@@ -73,7 +61,7 @@
   requestAnimationFrame(morph);
 
   /* ── the logo: lowercase wheep in Greta, plus the shape mark. It never holds one form. ── */
-  const LOGO = ['fear', 'joy', 'cry', 'release', 'shame', 'anger', 'press'];
+  const LOGO = ['cry', 'joy', 'fear', 'anger', 'shame'];
   // hold a feeling for 55% of its beat, then change over the other 45%
   const logoState = (t) => {
     const pos = (t / 4200) % LOGO.length, i = Math.floor(pos), f = pos - i;
@@ -81,19 +69,11 @@
     return { nA: FN[A], nB: FN[B], e, k: .5 + .5 * Math.sin(t / 2200), c: mixHex(PAL[A], PAL[B], e), t };
   };
   const mixHex = (x, y, e) => '#' + [1, 3, 5].map((j) => Math.round(parseInt(x.substr(j, 2), 16) * (1 - e) + parseInt(y.substr(j, 2), 16) * e).toString(16).padStart(2, '0')).join('');
-  // adding (or losing) points: the old points sink into a soft round body, the new count rises out of it.
-  // Never two sets of points at once, so 4 → 5 reads as one shape growing a point, not two shapes overlapping.
+  // one family melts into the next point by point (both outlines are sampled at the same angles)
+  const nums = (d) => d.match(/-?[\d.]+/g).map(Number);
   const logoPath = (s, R = 50, rot = 0, steps = 240) => {
-    const P = params(s.k), flat = Math.sin(Math.PI * s.e);              // 0 at rest, 1 mid-change
-    let d = '';
-    for (let j = 0; j < steps; j++) {
-      const ang = (j / steps) * 2 * Math.PI;
-      const rA = radius(ang, s.nA, P), rB = radius(ang, s.nB, P);
-      const r = rA + (rB - rA) * s.e, body = (P.ri + 1) / 2 + .08;   // the round body sits between the valleys and the tips
-      const rr = R * (body + (r - body) * (1 - .92 * flat));
-      d += `${j ? 'L' : 'M'}${(rr * Math.sin(ang + rot)).toFixed(2)} ${(-rr * Math.cos(ang + rot)).toFixed(2)}`;
-    }
-    return d + 'Z';
+    const A = nums(shapePath(s.nA, s.k, R, 0, 0, rot, steps)), B = s.e ? nums(shapePath(s.nB, s.k, R, 0, 0, rot, steps)) : A;
+    return A.reduce((d, v, j) => d + (j % 2 ? ' ' : j ? 'L' : 'M') + (v + (B[j] - v) * s.e).toFixed(2), '') + 'Z';
   };
   $$('[data-logo]').forEach((el) => { el.innerHTML = `<svg viewBox="-52 -52 104 104" aria-hidden="true"><path/></svg><span class="lk-word">${[...'wheep'].map((c, j) => `<span style="--i:${j}">${c}</span>`).join('')}</span>`; });
   // every lockup shares the font and the letters, so one visible word gives the width (in em) for all of them
@@ -148,7 +128,7 @@
   // static shapes in the markup (the necklace's pendant): "n k r cx cy"
   $$('[data-shape]').forEach((p) => { const [n, k, r, cx, cy] = p.dataset.shape.split(' ').map(Number); p.setAttribute('d', shapePath(n, k, r, cx, cy)); });
 
-  const GHOST = { today: 9, emo: 3, crew: 6, gain: 6, trends: 5, profile: 9 };
+  const GHOST = { today: FN.anger, emo: FN.fear, crew: FN.joy, gain: FN.joy, trends: FN.cry, profile: FN.shame };
   Object.entries(GHOST).forEach(([id, n]) => {
     const sc = $(`#screen-${id}`); if (!sc) return;
     sc.insertAdjacentHTML('afterbegin', `<svg class="ghost" viewBox="-52 -52 104 104" aria-hidden="true">${shapeEl(`ghost:${id}`, n, .5, 50, 0, 0, '#26221C')}</svg>`);
@@ -163,73 +143,17 @@
   };
   addEventListener('resize', fit); fit();
 
-  /* ── the notebook glyphs, drawn by hand (pen wobble via #hand filter) ── */
-  const GLYPH = {
-    cry:     { name: 'בכי',    color: PAL.cry, d: 'M12.2 2.9C10 7.1 6.9 10.2 7.2 14.4c.3 3.6 2.6 6 5.1 5.9 3-.2 5-2.7 4.6-6.2-.4-3.3-2.9-6.6-4.7-11.2z' },
-    anger:   { name: 'כעס',    color: PAL.anger, d: 'M12.0 1.8L13.2 8.6L18.1 6.3L16.0 10.3L21.5 9.5L15.4 12.3L19.2 17.2L14.3 15.4L16.0 21.6L12.2 15.7L8.2 19.2L8.7 14.9L4.2 17.6L8.6 12.9L3.1 9.9L8.7 9.8L5.6 4.3L10.7 8.4z' },
-    empathy: { name: 'אמפתיה', color: PAL.release, d: 'M12 11.4C9.3 5.2 4.3 7.6 7.7 11.9c-4 3.4.9 8.2 4.1 1.4 3.1 6.4 8.4 2.5 4.4-1.4 3.9-4-1.4-7.2-4.2-.5z' },
-    press:   { name: 'הדחקה',  color: PAL.press, d: 'M8.7 3.3l7.2-.2 4.9 5.4.1 7.1-5.2 5.2-7.4-.1-5-5.3.3-7.2z' },
-    silence: { name: 'שתיקה',  color: PAL.silence, d: 'M8.7 3.3l7.2-.2 4.9 5.4.1 7.1-5.2 5.2-7.4-.1-5-5.3.3-7.2z' },
-    fear:    { name: 'פחד',    color: PAL.fear },
-    joy:     { name: 'הנאה',   color: PAL.joy },
-    shame:   { name: 'בושה',   color: PAL.shame },
-    sad:     { name: 'עצב',    color: PAL.sad },
-  };
-  const GFIG = { cry: 'cry', anger: 'anger', empathy: 'joy', press: 'press', silence: 'press', fear: 'fear', joy: 'joy', shame: 'shame', sad: 'sad' };
-  const glyph = (k, cls = 'glyph', held = FK[k]) => fig(GFIG[k], GLYPH[k].color, cls, undefined, undefined, 48, held);
-
-  /* ── Bouba/Kiki: the one shape of WHEEP ──
-     round 0 = kiki (sharp spikes: pressure), 1 = bouba (soft blob: release).
-     One polar outline for every size and every morph, so the language never changes. */
-  const lerp = (a, b, t) => a + (b - a) * t;
-  // base outlines: every measure has its own silhouette, the spikes (kiki) or smoothness (bouba) ride on top
-  const DROP_L = 1.75, DROP_A = Math.acos(1 / DROP_L);            // a real drop: a circle with two tangents meeting in a tip
-  const BASE = {
-    burst: () => 1,                                                       // anger: a star burst
-    drop: (a) => {                                                        // crying: a drop, tip up
-      const f = Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2)));
-      return .68 * (f < DROP_A ? 1 / Math.cos(f - DROP_A) : 1);
-    },
-    box: (a) => .8 / ((Math.abs(Math.cos(a)) ** 7 + Math.abs(Math.sin(a)) ** 7) ** (1 / 7)), // suppression: boxed in
-    bubble: (a) => .9 / ((Math.abs(Math.cos(a)) ** 3 + Math.abs(Math.sin(a) / .74) ** 3) ** (1 / 3))
-      + .44 * Math.max(0, Math.cos(a - Math.PI * .72)) ** 34,             // talk: a speech bubble with a tail
-    blob: (a) => .86 + .07 * Math.cos(4 * a + .5),                        // joy: a soft four-lobed bouba
-    bean: (a) => .82 + .13 * Math.cos(3 * a + 1),                         // a squashed bean (needs)
-    // emotions: amorphous, each with its own gesture
-    shiver: (a) => .8 + .07 * Math.cos(13 * a),                                                   // fear: a small body that ripples
-    flare: (a) => .66 + .44 * Math.max(0, -Math.sin(a)) ** 1.4 * (.5 + .5 * Math.cos(5 * (a + Math.PI / 2))), // anger: it flares up
-    sag: (a) => .6 + .48 * Math.max(0, Math.sin(a)) ** 1.6 + .14 * Math.abs(Math.cos(a)) ** 4 * (Math.sin(a) > 0 ? 1 : .3),      // sadness: it sinks and spreads
-    recoil: (a) => .86 + .1 * Math.cos(2 * a + .6) - .42 * Math.max(0, Math.cos(a)) ** 6,        // disgust: it pulls away, a dent
-    bloom: (a) => .86 + .065 * Math.cos(8 * a + Math.PI / 2),                                               // joy: it opens
-  };
-  // how much the spikes may cut into each silhouette: the burst is all spikes, the others keep their outline readable
-  const SHARP = { burst: 1, drop: .14, box: .3, bubble: .06, blob: .12, bean: .14, shiver: .22, flare: .3, sag: .16, recoil: .18, bloom: .14 };
-  // silhouettes that are not centred on their own origin (the drop's tip, the bubble's tail)
-  const OFF = { drop: .26, bubble: -.07, flare: .14, sag: -.2, recoil: 0 };
-  const polar = ({ round = 0, R = 20, cx = 24, cy = 24, n = 9, amp, k, tremble = 0, phase = 0, N = 180, base = 'burst', lobes = 1 }) => {
-    const B = BASE[base], S = SHARP[base];
-    cy += (OFF[base] || 0) * R;
-    const A = (amp ?? lerp(.5, .07, round)) * S, K = k ?? lerp(2.6, 1, round);
-    let d = '';
-    for (let j = 0; j < N; j++) {
-      const u = (j / N) * n * 2;                          // two units per spike
-      const tri = Math.abs((u % 2) - 1);                  // 1 at a tip, 0 in a valley
-      const soft = (Math.cos(Math.PI * u) + 1) / 2;
-      const w = lerp(tri ** K, soft, round);
-      const spike = Math.floor((u + 1) / 2);
-      const ang = -Math.PI / 2 + (j / N) * Math.PI * 2;
-      const r = R * B(ang) * (1 - A * (1 - w)) * (1 + tremble * Math.sin(phase + spike * 1.9) * w);
-      d += `${j ? 'L' : 'M'}${(cx + r * Math.cos(ang)).toFixed(2)} ${(cy + r * Math.sin(ang)).toFixed(2)}`;
-    }
-    return d + 'Z';
-  };
-  // three palette steps: held in / between / let out
-  const kbColor = (round) => (round < .34 ? PAL.press : round < .67 ? PAL.silence : PAL.release);
-  // a flat shape in its measure's colour
-  const N_OF = Object.fromEntries(Object.entries(PAL).map(([id, c]) => [c, FN[id] || 9]));
+  // a feeling's mark in a list: its family, at the stage the moment was held at
+  const glyph = (key, cls = 'glyph', held = ID_K, tag = '') => fig(key, PAL[key], cls, undefined, undefined, 48, held, tag);
+  // a flat shape of one feeling; round 1 = shown (base shape) … 0 = held in (the extreme)
   let miniN = 0;
-  const mini = (round, cls = 'mini', dashed = false, label = '', fill, base = 'burst', n = 9, shadow = false, id = `${cls}:${fill}:${++miniN}`) => {
-    return `<svg class="${cls}" viewBox="0 0 48 48" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${shapeEl(id, N_OF[fill] || 9, 1 - round, 19, 24, 24, fill || kbColor(round), dashed ? ' opacity=".4"' : '')}</svg>`;
+  const mini = (round, cls = 'mini', dashed = false, label = '', key = 'cry', fill = PAL[key], id = `${cls}:${key}:${++miniN}`) =>
+    `<svg class="${cls}" viewBox="0 0 48 48" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${shapeEl(id, FN[key], 1 - round, 19, 24, 24, fill, dashed ? ' opacity=".4"' : '')}</svg>`;
+  // the six stages of one feeling, the current one lit: shown on the right, held in on the left
+  const stageRow = (key, k) => {
+    const cur = Math.round(Math.min(1, Math.max(0, k)) * 5);
+    return `<ol class="stages" aria-label="שלב ${cur + 1} מתוך 6">${STAGE_K.map((sk, i) => `<li${i === cur ? ' class="is-on"' : ''}>${fig(key, PAL[key], 'fig', undefined, undefined, 48, sk, `:st${i}`)}</li>`).join('')}</ol>
+      <p class="stages-axis"><span>יצא החוצה</span><b>שלב <span class="num">${cur + 1}</span> מתוך <span class="num">6</span></b><span>נשאר בפנים</span></p>`;
   };
 
   /* ── the 16 days: 3.12 (last cry) → 18.12 (forecast); index 12 is today ── */
@@ -237,8 +161,8 @@
     'ו׳ 11.12', 'ש׳ 12.12', 'א׳ 13.12', 'ב׳ 14.12', 'ג׳ 15.12', 'ד׳ 16.12', 'ה׳ 17.12', 'ו׳ 18.12'];
   const TODAY = 12;
   const FLOW = [1, .72, .5, .36, .27, .21, .17, .14, .12, .1, .09, .08, .07, .07, .08, .62];
-  const mpl = (p) => Math.round((p - 1000) * 25);            // MPL · masculinity pressure level, 0–1000
-  const PRESS = [1009, 1011, 1013, 1014, 1016, 1018, 1020, 1022, 1024, 1025, 1027, 1029, 1031, 1032, 1033, 1018];
+  const mpl = (p) => Math.round((p - 1000) * 25);            // MPL · מדד לחץ גבריות, 0–1000
+  const BARO = [1009, 1011, 1013, 1014, 1016, 1018, 1020, 1022, 1024, 1025, 1027, 1029, 1031, 1032, 1033, 1018];
   const at = (arr, d) => { const i = Math.max(0, Math.min(arr.length - 1, d)), a0 = Math.floor(i), a1 = Math.min(arr.length - 1, a0 + 1); return arr[a0] + (arr[a1] - arr[a0]) * (i - a0); };
   const flowAt = (d) => at(FLOW, d);
   // the composite of the four measures per day (crying is one of four)
@@ -246,7 +170,23 @@
   const roundAt = (d) => at(DAYR, d);
   const stateWord = (r) => (r > .7 ? 'לחץ נמוך' : r > .35 ? 'לחץ בינוני' : 'לחץ גבוה');
 
-  /* ── today: 7-day forecast ── */
+  // December 2026, by date. Every marked day carries its feeling (g), the stage it was held at (k) and one line of context.
+  const DAYLOG = {
+    3:  { g: 'cry', k: .05, text: '11 דק׳ בכי · ברמזור בדרך הביתה.' },
+    6:  { g: null, gap: true, text: 'החיישן הוסר בין 02:10 ל-07:40. לא תויג.' },
+    8:  { g: 'anger', k: .9, text: 'כעס מופנם · ישיבת צוות.' },
+    9:  { g: 'cry', unverified: true },
+    10: { g: 'shame', k: .9, text: 'בושה ×2 · "הכל טוב, אחי".' },
+    11: { g: 'fear', k: 1, text: 'חרדה ×3 · ארוחת שישי. לא אמרת כלום.' },
+    13: { g: 'anger', k: .95, text: 'כעס מופנם · 40 דקות בפקק באיילון.' },
+    14: { g: 'cry', k: .85, text: 'עצב · אבא שאל מה נשמע. "סבבה".' },
+    15: { g: 'fear', k: .8, text: 'חרדה ×2 · עד עכשיו.' },
+    18: { g: null, d: 'cry', fc: true, text: 'תחזית · 60% · ארוחת ערב משפחתית.' },
+  };
+  // the feeling that led each day: the one that was logged, else what the necklace read most
+  const domOf = (date) => DAYLOG[date]?.g || DAYLOG[date]?.d || ['fear', 'shame', 'anger', 'joy', 'fear'][date % 5];
+
+  /* ── today: 7-day forecast (the chance of crying) ── */
   const DAYROWS = [
     ['היום', 'clear', 5, 1024, 1031, 1031, ''],
     ['ד׳', 'cloud', 10, 1026, 1033],
@@ -258,7 +198,7 @@
   ];
   // one encoding per row: the shape and its chance; the cause in the hand's mark
   $('#days').innerHTML = DAYROWS.map(([n, k, p, lo, hi, now, why, g]) => `
-    <li><span class="d-name">${n}</span>${mini(Math.min(1, p / 60), 'mini mini-f', n !== 'היום', `${p}% שחרור`)}
+    <li><span class="d-name">${n}</span>${mini(Math.min(1, p / 60), 'mini mini-f', n !== 'היום', `${p}% סיכוי לבכי`, 'cry')}
       <span class="d-pct num${p < 15 ? ' is-low' : ''}">${p}%</span>
       <span class="d-why">${why ? `${g ? glyph(g, 'glyph glyph-cause') : ''}${why}` : ''}</span></li>`).join('');
 
@@ -318,7 +258,8 @@
   $('#ab-go').addEventListener('click', closeIntro);
   intro.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeIntro(); });
   $('#info-btn').addEventListener('click', openInfo);
-  [['.kb-a', 0], ['.kb-b', .5], ['.kb-c', 1]].forEach(([sel, r]) => { $(sel).outerHTML = mini(r, 'mini kb-row'); });
+  // the explanation is the system itself: five feelings, six stages each
+  $('#ab-sys').innerHTML = KEYS.map((key) => `<li><span>${EMO[key].he}</span>${STAGE_K.map((sk, i) => fig(key, PAL[key], 'fig', undefined, undefined, 48, sk, `:ab${i}`)).join('')}</li>`).join('');
 
   // deep links for presenting and recording: #trends, #profile, #about
   const fromHash = () => {
@@ -331,34 +272,29 @@
   $$('.screen').forEach((sc) => sc.addEventListener('scroll', () => $('.phone').classList.toggle('is-scrolled', sc.scrollTop > 24), { passive: true }));
 
   /* ── what the man inside needs (said in the third person on purpose: the app keeps him like a pet) ── */
-  const NEEDS = ([
-    { id: 'talk', name: 'שיחה', base: 'bubble', n: 6, fill: PAL.talk, v: 20 },
-    { id: 'move', name: 'תנועה', base: 'blob', n: 7, fill: PAL.joy, v: 45 },
-    { id: 'sleep', name: 'שינה', base: 'bean', n: 6, fill: PAL.press, v: 35 },
-    { id: 'release', name: 'שחרור', base: 'drop', n: 7, fill: PAL.release, v: 10 },
-  ]);
+  const NEEDS = [{ id: 'talk', v: 20 }, { id: 'move', v: 45 }, { id: 'sleep', v: 35 }, { id: 'write', v: 10 }];
   const needsAvg = () => NEEDS.reduce((n, x) => n + x.v, 0) / NEEDS.length / 100;
   const NEEDS0 = needsAvg();
   const care = () => Math.max(0, needsAvg() - NEEDS0) * .6;
 
 
-  /* ── four measures, each its own Bouba/Kiki shape; the hero is their average ── */
-  const state = { press: 9, talks: 4 };
-  const METRICS = ([
-    { id: 'cry', name: 'בכי', base: 'drop', n: 7, fill: PAL.cry, val: () => '0', sub: '1 לא מאומת', goal: 'יעד: 1', round: () => .08 },
-    { id: 'anger', name: 'כעס ששיתפת', base: 'burst', n: 9, fill: PAL.anger, val: () => '1/3', sub: '2 נשארו בפנים', goal: 'יעד: 3/3', round: () => .3 },
-    { id: 'press', name: 'הדחקות', base: 'box', n: 8, fill: PAL.press, val: () => String(state.press), sub: '', goal: 'יעד: 3 ומטה', round: () => Math.max(0, 1 - state.press / 11) },
-    { id: 'talk', name: 'שיחות עומק', base: 'bubble', n: 6, fill: PAL.talk, val: () => String(state.talks), sub: 'מעל 5 דק׳', goal: 'יעד: 6', round: () => Math.min(1, state.talks / 6) },
-  ]);
-  const composite = () => METRICS.reduce((n, m) => n + m.round(), 0) / METRICS.length;
+  /* ── five feelings, five goals: how many of each were shown this week, out of how many were felt ── */
+  const WEEK = { joy: [5, 6], cry: [0, 1], shame: [1, 4], anger: [1, 3], fear: [1, 5] };   // [shown, felt]
+  const GOALN = { joy: 'שמחה שהראית', cry: 'בכי', shame: 'בושה שסיפרת', anger: 'כעס ששיתפת', fear: 'חרדה שאמרת בקול' };
+  const SUB = { cry: '1 לא מאומת' };
+  const outWeek = (k) => Math.max(.06, WEEK[k][0] / WEEK[k][1]);
+  const leftIn = (k) => { const n = WEEK[k][1] - WEEK[k][0]; return n === 0 ? 'הכל יצא' : n === 1 ? '1 נשאר בפנים' : `${n} נשארו בפנים`; };
+  const composite = () => KEYS.reduce((n, k) => n + outWeek(k), 0) / KEYS.length;
+  // designed for five: the feeling that is most held in leads on a wide card, the other four sit two by two
   const renderMetrics = () => {
-    const prevVals = $$('#metric-grid .metric b').map((b) => b.textContent);
-    $('#metric-grid').innerHTML = METRICS.map((m) => `
-      <li class="metric" style="--mc:${m.fill}">${fig(m.id, m.fill, 'fig metric-shape', undefined, undefined, 48, 1 - m.round())}
-        <span class="m-name">${m.name}</span><b class="num">${m.val()}</b>
-        <span class="m-bar" aria-hidden="true"><i style="width:${Math.max(4, Math.round(m.round() * 100))}%"></i></span>
-        <small><span>${m.sub}</span><span class="m-goal">${m.goal}</span></small></li>`).join('');
-    if (prevVals.length) $$('#metric-grid .metric').forEach((li, i) => { if (li.querySelector('b').textContent !== prevVals[i]) fx(li, 'is-up'); });
+    const prev = Object.fromEntries($$('#metric-grid .metric').map((li) => [li.dataset.k, li.querySelector('b').textContent]));
+    const order = KEYS.slice().sort((a, b) => outWeek(a) - outWeek(b));
+    $('#metric-grid').innerHTML = order.map((k, i) => `
+      <li class="metric${i ? '' : ' is-top'}" data-k="${k}" style="--mc:${PAL[k]}">${fig(k, PAL[k], 'fig metric-shape', undefined, undefined, 48, 1 - WEEK[k][0] / WEEK[k][1])}
+        <span class="m-name">${GOALN[k]}</span><b class="num">${WEEK[k][0]}/${WEEK[k][1]}</b>
+        <span class="m-bar" aria-hidden="true"><i style="width:${Math.round(outWeek(k) * 100)}%"></i></span>
+        <small><span>${SUB[k] || leftIn(k)}</span>${i ? '' : '<span class="m-goal">הכי בפנים השבוע</span>'}</small></li>`).join('');
+    $$('#metric-grid .metric').forEach((li) => { if (prev[li.dataset.k] && prev[li.dataset.k] !== li.querySelector('b').textContent) fx(li, 'is-up'); });
     const m = liveMpl();
     ghostK('today', m / 1000);
     if (isToday()) { paintDialNums(true); coachLine(); }
@@ -366,28 +302,25 @@
     if (m <= lastMpl - 25) { const steps = Math.floor((lastMpl - m) / 25); earn(`MPL ירד ב-${steps * 25}`, steps * 10); lastMpl -= steps * 25; }
   };
 
-  /* ── the tracker's three dials ──
-     A performance tracker opens on three rings and one big number each. WHEEP keeps the rings
-     and changes what fills them. */
+  /* ── the tracker's rings ──
+     A performance tracker opens on concentric rings and one big number. WHEEP keeps the rings
+     and changes what fills them: one ring per feeling, filled by how much of it was shown. */
   let shapeDay = TODAY, lastMpl = 775;
   const heroTarget = () => Math.min(1, composite() + care());
   const H0 = composite();
-  // MPL today moves with everything he does: talks, care, released measures
+  // MPL today moves with everything he does: talks, care, whatever got out
   const liveMpl = () => Math.max(0, Math.min(1000, Math.round(775 - (heroTarget() - H0) * 700)));
   const curTarget = () => (Math.round(shapeDay) === TODAY ? heroTarget() : roundAt(shapeDay));
   const isToday = () => Math.round(shapeDay) === TODAY;
-  const mplNow = () => (isToday() ? liveMpl() : mpl(at(PRESS, shapeDay)));
-  // crying against the weekly goal: 3.12 was the full release, today nothing has come out
+  const mplNow = () => (isToday() ? liveMpl() : mpl(at(BARO, shapeDay)));
+  // crying against the weekly goal: 3.12 was the full cry, today nothing has come out
   const cryNow = () => Math.max(0, Math.round((flowAt(shapeDay) - .07) / .93 * 100));
-  const DIALS = [
-    { id: 'release', name: 'שחרור', unit: '%', frac: () => curTarget(), round: () => curTarget(),
-      val: () => String(Math.max(1, Math.round(curTarget() * 99))) },
-    // the strain scale, 0–21, now counts what was held in; a full ring is the bad day
-    { id: 'press', name: 'עומס הדחקה', unit: '/21', frac: () => mplNow() / 1000, round: () => 1 - mplNow() / 1000,
-      val: () => (mplNow() * 21 / 1000).toFixed(1) },
-    { id: 'cry', name: 'בכי', unit: '%', frac: () => cryNow() / 100, round: () => Math.min(1, .1 + cryNow() / 100),
-      val: () => String(cryNow()) },
-  ];
+  // how much of feeling k was shown on the day in view, 0–1 (today: this week's count, lifted by what he does)
+  const outAt = (k) => {
+    const v = outWeek(k) * curTarget() / composite();
+    return Math.min(1, k === 'cry' ? Math.max(v, cryNow() / 100) : v);
+  };
+  const DIALS = KEYS.map((k) => ({ id: k, name: EMO[k].he, unit: '%', frac: () => outAt(k), round: () => outAt(k), val: () => String(Math.round(outAt(k) * 100)) }));
   // a tracker ring, as on the wrist and in the health app: thin track, thick round-capped arc, number inside.
   // Bouba/Kiki lives in the arc's line itself: a saw edge while the measure is held in, a clean stroke once it gets out.
   const RING = 44, TEETH = 44;
@@ -404,31 +337,31 @@
     }
     return d;
   };
-  const DIAL_G = { release: 'empathy', press: 'press', cry: 'cry' };
-  // Activity's three concentric rings: outside in, release / held-in load / crying. A fixed colour each
-  // (similarity: the ring, its legend and its trend share it); the arc's edge still carries Bouba/Kiki.
-  const RCOL = { release: PAL.release, press: PAL.press, cry: PAL.cry };
-  const RR = [106, 83, 60], RW = 18, RC0 = 120;
+  // five concentric rings, outside in: joy, sadness, shame, anger, anxiety. Each ring, its legend and its mark share
+  // the feeling's colour; the mark at the head of the ring moves along the six stages as the ring fills.
+  const RCOL = PAL;
+  const RR = [112, 97, 82, 67, 52], RC0 = 120;
   $('#dials').innerHTML = `
     <button type="button" class="rings-btn" id="rings-btn" aria-label="מגמות">
       <svg class="rings-svg" viewBox="0 0 240 240" aria-hidden="true">
         ${DIALS.map((g, i) => `<g class="ring" data-ring="${g.id}" style="--rc:${RCOL[g.id]}">
           <circle class="ring-track" cx="${RC0}" cy="${RC0}" r="${RR[i]}"/>
           <path class="ring-ol"/><path class="ring-arc"/>
-          ${fig(g.id, '#16130F', 'ring-icon', RC0 - 8, RC0 - RR[i] - 8, 16)}
+          ${fig(g.id, '#16130F', 'ring-icon', RC0 - 5.5, RC0 - RR[i] - 5.5, 11)}
         </g>`).join('')}
       </svg>
       <span class="rings-mid"><b class="num" id="rings-mpl">775</b><small>MPL</small></span>
     </button>
     <ul class="ring-legend">${DIALS.map((g) => `
       <li><button type="button" class="dial" data-dial="${g.id}" style="--rc:${RCOL[g.id]}">
-        <span class="dial-name">${g.name}</span>
+        ${fig(g.id, RCOL[g.id], 'fig dial-fig', undefined, undefined, 48, 1 - g.round())}
         <span class="dial-read"><b class="num" id="dial-${g.id}">${g.val()}</b><small class="num">${g.unit}</small></span>
+        <span class="dial-name">${g.name}</span>
       </button></li>`).join('')}
     </ul>`;
   const dialEls = DIALS.map((g, i) => {
     const li = $(`[data-dial="${g.id}"]`), ring = $(`[data-ring="${g.id}"]`);
-    return { g, r: RR[i], cur: g.round(), fr: g.frac(), arc: $('.ring-arc', ring), ol: $('.ring-ol', ring), num: $('.dial-read b', li), li, ic: $('.ring-icon path', ring) };
+    return { g, r: RR[i], cur: g.round(), fr: g.frac(), arc: $('.ring-arc', ring), ol: $('.ring-ol', ring), num: $('.dial-read b', li), li, ic: $('.ring-icon path', ring), lf: $('.dial-fig path', li) };
   });
   // as in the tracker: the rings, or any reading, open the deep dive (the trends)
   [$('#rings-btn'), ...dialEls.map((D) => D.li)].forEach((b) => b.addEventListener('click', () => show('trends')));
@@ -436,27 +369,18 @@
     $('#rings-mpl').textContent = mplNow();
     dialEls.forEach((D) => {
       const v = D.g.val();
-      D.li.setAttribute('aria-label', `${D.g.name}: ${v}${D.g.unit === '%' ? '%' : ` מתוך 21`} · מגמות`);
+      D.li.setAttribute('aria-label', `${D.g.name}: ${v}% יצא החוצה · מגמות`);
       if (D.num.textContent === v) return;
-      if (animate && D.g.id === 'release') countTo(D.num, +D.num.textContent, +v);
+      if (animate) countTo(D.num, +D.num.textContent, +v);
       else D.num.textContent = v;
     });
   };
-  // the readings are set in Greta's live axes: held in = heavy and squeezed narrow, let out = light and wide.
-  // Same number, two bodies; the type follows the measure as it moves (D.cur: 0 held in, 1 let out).
-  const voice = (el, k) => {
-    k = Math.max(0, Math.min(1, k));
-    // the cut now snaps per letter (secolo()); the reading's state lives in the ring and its mark
-  };
-  const mplEl = $('#rings-mpl');
   const frame = (t) => {
     if (!$('#screen-today').hidden) dialEls.forEach((D, i) => {
       D.cur += (D.g.round() - D.cur) * .08; D.fr += (D.g.frac() - D.fr) * .1;
       const d = ringArc(D.fr, 1, 0, D.r, RC0, 0);                    // a clean, still arc: the reading, nothing else
       D.arc.setAttribute('d', d); D.ol.setAttribute('d', d);
-      voice(D.num, D.cur);
-      D.ic.dataset.k = (1 - D.cur).toFixed(3);                       // the ring's mark softens as the ring fills
-      if (D.g.id === 'press') voice(mplEl, D.cur);                   // the MPL in the middle is the held-in load
+      D.ic.dataset.k = D.lf.dataset.k = (1 - D.cur).toFixed(3);      // the feeling's mark moves toward its base shape as the ring fills
     });
     else dialEls.forEach((D) => { D.cur = D.g.round(); D.fr = D.g.frac(); });
     requestAnimationFrame(frame);
@@ -465,29 +389,29 @@
 
   /* ── the day's log: like "activity detected", each line arrives on its own ── */
   const LOG = [
-    ['08:40', 'fear', 'פחד', 'הודעה מהבנק', '6 דק׳', .8],          // [time, feeling, what, context, value, held in 0–1]
+    ['08:40', 'fear', 'חרדה', 'הודעה מהבנק', '6 דק׳', .8],          // [time, feeling, what, context, value, held in 0–1]
     ['10:20', 'anger', 'כעס מופנם', 'ישיבת צוות', '14 דק׳', .92],
     ['13:10', 'cry', 'דמעה?', '0.4 מ״ל · לא מאומת', null, .45],
-    ['17:45', 'joy', 'הנאה', 'הבן צחק בטלפון', '2 דק׳', .1],
-    ['19:40', 'press', 'הדחקה', 'מיכל שאלה איך היה היום', '+1', .95],
+    ['17:45', 'joy', 'שמחה', 'הבן צחק בטלפון', '2 דק׳', .1],
+    ['19:40', 'shame', 'בושה שנבלעה', 'מיכל שאלה איך היה היום', '3 דק׳', 1],
   ];
   const renderLog = () => {
     $('#log').innerHTML = LOG.map(([time, g, what, ctx, v, held], i) => `
-      <li class="log-row">${glyph(g, 'glyph log-g', held)}
+      <li class="log-row">${glyph(g, 'glyph log-g', held, `:${i}`)}
         <span class="log-what"><b>${what}</b><small>${ctx}</small></span>
         <span class="log-time num">${time}</span>
         ${v ? `<span class="log-v num" dir="ltr">${v}</span>` : `<button type="button" class="log-tag" data-i="${i}">לתייג</button>`}</li>`).join('');
   };
   renderLog();
-  // the coach line: the tracker's one instruction, tied to the release reading
+  // the coach line: the tracker's one instruction, tied to how much got out today
   const GOAL = 60;
   let goalMet = false;
   const coachLine = () => {
     const i = Math.round(shapeDay), rel = Math.max(1, Math.round(curTarget() * 99));
     const pct = `<bdi class="num">${rel}%</bdi>`, today = i === TODAY, met = rel >= GOAL;
     $('#hero-note').innerHTML = !today ? (NOTES[i] || 'אין רישום.')
-      : met ? `שחרור ${pct}. היעד של היום הושג. אין עוד מה לעשות.`
-      : `שחרור ${pct}. עוד שיחה אחת מעל 5 דק׳ ותגיע ליעד.`;
+      : met ? `${pct} ממה שהרגשת יצא החוצה. היעד של היום הושג.`
+      : `רק ${pct} ממה שהרגשת יצא החוצה. כל שיחה מעל 5 דק׳ מקרבת ליעד.`;
     // goal-gradient: the distance left is drawn, and the bar starts already part-full
     $('#goal').hidden = !today;
     $('#goal-fill').style.width = `${Math.min(100, rel / GOAL * 100)}%`;
@@ -512,11 +436,11 @@
     8: 'ארוחת שישי. שלוש פעמים "לא משנה".',
     10: 'פקק באיילון. 40 דקות של שתיקה. קוץ חדש.',
     11: 'אבא שאל מה נשמע. "סבבה".',
-    12: '12 ימים בלי שחרור באף מדד. 9 הדחקות השבוע.',
-    15: 'תחזית: 60% שהצורה תתעגל. ארוחת ערב משפחתית.',
+    12: '12 ימים בלי בכי. 11 רגשות נשארו בפנים השבוע.',
+    15: 'תחזית: 60% לבכי. ארוחת ערב משפחתית.',
   };
   const strip = $('#shape-strip');
-  strip.innerHTML = DAYS.map((d, i) => `<button type="button" class="sday${i > TODAY ? ' is-fc' : ''}${i === TODAY ? ' is-today' : ''}" data-i="${i}" aria-label="${d}">${mini(roundAt(i), 'mini', i > TODAY || i === 6)}<span>${d.split(' ')[1].split('.')[0]}</span></button>`).join('');
+  strip.innerHTML = DAYS.map((d, i) => `<button type="button" class="sday${i > TODAY ? ' is-fc' : ''}${i === TODAY ? ' is-today' : ''}" data-i="${i}" aria-label="${d}">${mini(roundAt(i), 'mini', i > TODAY || i === 6, '', domOf(3 + i))}<span>${d.split(' ')[1].split('.')[0]}</span></button>`).join('');
   const dayInput = $('#day');
   const setDay = (d) => {
     shapeDay = d;
@@ -555,7 +479,6 @@
   setDay(TODAY);
 
   renderMetrics();
-  $('#ab-map').innerHTML = METRICS.map((m) => `<li>${mini(m.round(), 'mini ab-mini', false, '', m.fill, m.base, m.n, true)}<span>${m.name}</span></li>`).join('');
 
   /* ── talk now: the quick fix is a conversation (and WHEEP still counts it) ── */
   const PEOPLE = ([
@@ -632,14 +555,16 @@
     const mins = Math.floor(callSecs / 60);
     call.classList.add('is-done');
     if (mins > 5) {                                        // a deep talk: more than 5 minutes
-      state.talks += 1; state.press = Math.max(0, state.press - 1);
-      $('#call-out').textContent = `שיחה של ${mins} דק׳ נרשמה. שיחות עומק +1 · הדחקות −1.`;
+      // a long talk lets one held-in thing out: the feeling that is most stuck (crying is its own measure)
+      const k = KEYS.filter((x) => x !== 'cry' && WEEK[x][0] < WEEK[x][1]).sort((a, b) => outWeek(a) - outWeek(b))[0];
+      if (k) WEEK[k][0] += 1;
+      $('#call-out').textContent = `שיחה של ${mins} דק׳ נרשמה.${k ? ` ${GOALN[k]} +1.` : ''}`;
       NEEDS[0].v = Math.min(100, NEEDS[0].v + 30);
       // a long talk rounds the people on it too: the friend, or the whole crew
       (who.group ? CREW : CREW.filter((f) => f.id === who.id)).forEach((f) => { f.r = Math.min(1, f.r + .15); });
       earn(who.group ? `שיחה קבוצתית · ${mins} דק׳` : `שיחה עם ${who.name} · ${mins} דק׳`, who.group ? 40 : 30, $('#call-end'));
       $('#call-out').textContent += ` +${who.group ? 40 : 30} כוכבים.`;
-      renderMetrics(); renderNeeds(); renderCrew();
+      renderMetrics(); renderEmo(); renderCrew();
     } else {
       $('#call-out').textContent = callSecs ? `שיחה של ${mins} דק׳. קצרה מדי כדי להיחשב כשיחת עומק.` : 'השיחה לא נענתה. לא נרשם דבר.';
     }
@@ -653,75 +578,52 @@
     ['talk', 'להתקשר לעידו', '20 דק׳ · +30 שיחה', 30],
     ['move', 'הליכה בלי אוזניות', '20 דק׳ · +25 תנועה', 25],
     ['sleep', 'לישון ב-23:00', 'הלילה · +30 שינה', 30],
-    ['release', 'כתיבת יומן', '10 דק׳ · +20 שחרור', 20],
+    ['write', 'כתיבת יומן', '10 דק׳ · +20 כתיבה', 20],
   ];
-  const renderNeeds = () => {
-    const ul = $('#needs');
-    if (!ul) return;
-    if (ul.children.length) {
-      NEEDS.forEach((x, i) => {
-        const li = ul.children[i], num = li.querySelector('b');
-        if (+num.textContent === x.v) return;
-        li.style.setProperty('--v', x.v); li.querySelector('.bar i').style.width = `${x.v}%`;
-        li.querySelector('.need-shape').outerHTML = mini(x.v / 100, 'mini need-shape', false, '', x.fill, x.base, x.n, false, `need:${x.id}`);
-        countTo(num, +num.textContent, x.v); fx(li, 'is-up');
-      });
-      return;
-    }
-    ul.innerHTML = NEEDS.map((x) => `<li class="need" style="--v:${x.v}">${mini(x.v / 100, 'mini need-shape', false, '', x.fill, x.base, x.n, false, `need:${x.id}`)}<span>${x.name}</span><span class="bar"><i style="width:${x.v}%;background:${x.fill}"></i></span><b class="num">${x.v}</b></li>`).join('');
-  };
   $('#acts').innerHTML = ACTS.map(([id, t, sub], i) => `<button type="button" class="act" data-i="${i}"><b>${t}</b><small>${sub}</small></button>`).join('');
   $('#acts').addEventListener('click', (e) => {
     const b = e.target.closest('.act'); if (!b) return;
     const [id, t, , add] = ACTS[+b.dataset.i];
-    fx(b, 'is-pressed');
+    fx(b, 'is-tap');
     if (id === 'talk') return openSheet('ido');               // the talk is a real call, counted only if it is long
     const need = NEEDS.find((x) => x.id === id);
     need.v = Math.min(100, need.v + add);
-    renderNeeds(); renderMetrics();
-    const low = NEEDS.slice().sort((a, c) => a.v - c.v)[0];
+    renderMetrics();
     earn(t, 15, b);
     $('#acts-out').textContent = `${t} · נרשם, +15 כוכבים. הלחץ ירד קצת.`;
   });
-  renderNeeds();
 
-  /* ── emotions: the necklace maps Ekman's five continents; a radar like a player card, without a score ── */
-  const EMO = ([
-    { id: 'fear', name: 'פחד', base: 'shiver', n: 13, fill: PAL.fear, v: 82, prev: 70, out: .18,
-      states: [['דאגה', 8], ['חרדה', 5], ['בהלה', 1]], trigger: 'הכסף לחתונה', did: 'אמרת "הכל טוב"' },
-    { id: 'anger', name: 'כעס', base: 'flare', n: 9, fill: PAL.anger, v: 64, prev: 71, out: .3,
-      states: [['עצבנות', 6], ['תסכול', 4], ['זעם', 1]], trigger: 'פקק באיילון', did: 'שתקת 40 דקות' },
-    { id: 'sad', name: 'עצב', base: 'sag', n: 7, fill: PAL.sad, v: 48, prev: 35, out: .12,
-      states: [['בדידות', 4], ['אכזבה', 3], ['אבל', 0]], trigger: 'אבא שאל מה נשמע', did: 'לא תויג' },
-    { id: 'shame', name: 'בושה', base: 'recoil', n: 6, fill: PAL.shame, v: 57, prev: 49, out: .2,
-      states: [['מבוכה', 4], ['השפלה', 2], ['חוסר ערך', 1]], trigger: 'ביקשת עזרה בעבודה', did: 'צחקת על זה' },
-    { id: 'joy', name: 'הנאה', base: 'bloom', n: 6, fill: PAL.joy, v: 41, prev: 52, out: .85,
-      states: [['הקלה', 3], ['שמחה', 2], ['גאווה', 1]], trigger: 'שיחה עם עידו', did: 'צחקת' },
-  ]);
+  /* ── emotions: the necklace maps five feelings; a radar like a player card, without a score ── */
+  const FEEL = [
+    { id: 'joy', v: 41, prev: 52, states: [['הקלה', 3], ['צחוק', 2], ['גאווה', 1]], trigger: 'שיחה עם עידו', did: 'צחקת' },
+    { id: 'cry', v: 48, prev: 35, states: [['בדידות', 4], ['אכזבה', 3], ['אבל', 0]], trigger: 'אבא שאל מה נשמע', did: 'לא תויג' },
+    { id: 'shame', v: 57, prev: 49, states: [['מבוכה', 4], ['השפלה', 2], ['חוסר ערך', 1]], trigger: 'ביקשת עזרה בעבודה', did: 'צחקת על זה' },
+    { id: 'anger', v: 64, prev: 71, states: [['עצבנות', 6], ['תסכול', 4], ['זעם', 1]], trigger: 'פקק באיילון', did: 'שתקת 40 דקות' },
+    { id: 'fear', v: 82, prev: 70, states: [['דאגה', 8], ['לחץ', 5], ['בהלה', 1]], trigger: 'הכסף לחתונה', did: 'אמרת "הכל טוב"' },
+  ].map((e) => ({ ...e, name: EMO[e.id].he, fill: PAL[e.id] }));
   // an emotion's mark: its own shape from the set
-  const picto = (e, cls = 'picto', x, y, size) => fig(e.id, e.fill, cls, x, y, size || 48, 1 - e.out);
+  const picto = (e, cls = 'picto', x, y, size) => fig(e.id, e.fill, cls, x, y, size || 48, 1 - outWeek(e.id));
   let emoSel = 'fear';
   const RC = { x: 170, y: 200, R: 110 };
   const rPt = (i, v) => {
-    const a = -Math.PI / 2 + i * (2 * Math.PI / EMO.length);
+    const a = -Math.PI / 2 + i * (2 * Math.PI / FEEL.length);
     return [RC.x + Math.cos(a) * RC.R * v / 99, RC.y + Math.sin(a) * RC.R * v / 99];
   };
   const pts = (vals) => vals.map((v, i) => rPt(i, v).map((n) => n.toFixed(1)).join(',')).join(' ');
   const renderEmo = () => {
     let g = '';
-    [20, 40, 60, 80, 99].forEach((v) => { g += `<polygon class="r-grid${v === 99 ? ' is-edge' : ''}" points="${pts(EMO.map(() => v))}"/>`; });
-    EMO.forEach((_, i) => { const [x, y] = rPt(i, 99); g += `<line class="r-grid" x1="${RC.x}" y1="${RC.y}" x2="${x}" y2="${y}"/>`; });
+    [20, 40, 60, 80, 99].forEach((v) => { g += `<polygon class="r-grid${v === 99 ? ' is-edge' : ''}" points="${pts(FEEL.map(() => v))}"/>`; });
+    FEEL.forEach((_, i) => { const [x, y] = rPt(i, 99); g += `<line class="r-grid" x1="${RC.x}" y1="${RC.y}" x2="${x}" y2="${y}"/>`; });
     [20, 40, 60, 80].forEach((v) => { const [, y] = rPt(0, v); g += `<text x="${RC.x - 4}" y="${y + 3.5}" text-anchor="end" class="r-tick num">${v}</text>`; });
-    const now = pts(EMO.map((e) => e.v));
-    {
-      g += `<defs>${EMO.map((e, i) => { const [x, y] = rPt(i, e.v); return `<linearGradient id="ray-${e.id}" gradientUnits="userSpaceOnUse" x1="${RC.x}" y1="${RC.y}" x2="${x}" y2="${y}"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/><stop offset="1" stop-color="${e.fill}"/></linearGradient>`; }).join('')}</defs>`;
-      EMO.forEach((e, i) => {
-        const [x, y] = rPt(i, e.v), on = e.id === emoSel;
-        g += `<line x1="${RC.x}" y1="${RC.y}" x2="${x}" y2="${y}" stroke="url(#ray-${e.id})" stroke-width="${on ? 17 : 13}" stroke-linecap="round"/>`;
-        g += `<circle class="r-ring" cx="${x}" cy="${y}" r="${on ? 13 : 11}"/>`;
-      });
-    }
-    EMO.forEach((e, i) => {
+    // each ray: the whole length is what was felt (dim), the solid part from the centre is what got out
+    FEEL.forEach((e, i) => {
+      const [x, y] = rPt(i, e.v), [ox, oy] = rPt(i, e.v * outWeek(e.id)), on = e.id === emoSel, w = on ? 17 : 13;
+      g += `<line x1="${RC.x}" y1="${RC.y}" x2="${x}" y2="${y}" stroke="${e.fill}" stroke-width="${w}" stroke-linecap="round" opacity=".3"/>`;
+      g += `<line x1="${RC.x}" y1="${RC.y}" x2="${ox}" y2="${oy}" stroke="${e.fill}" stroke-width="${w}" stroke-linecap="round"/>`;
+      g += `<circle class="r-ring" cx="${x}" cy="${y}" r="${on ? 13 : 11}"/>`;
+    });
+    g += `<circle cx="${RC.x}" cy="${RC.y}" r="10" fill="#24211C"/>`;
+    FEEL.forEach((e, i) => {
       const [x, y] = rPt(i, e.v), on = e.id === emoSel;
       const [lx, ly] = rPt(i, 99 * 1.3);
       g += `<g class="r-label${on ? ' is-on' : ''}" data-emo="${e.id}" transform="translate(${lx.toFixed(1)} ${(ly - 8).toFixed(1)})">
@@ -730,13 +632,15 @@
     });
     const R = $('#radar');
     R.innerHTML = g;
-    R.setAttribute('aria-label', `עוצמת הרגשות השבוע: ${EMO.map((e) => `${e.name} ${e.v}`).join(', ')}`);
-    $('#emo-pick').innerHTML = EMO.map((e) => `<button type="button" role="radio" aria-checked="${e.id === emoSel}" data-emo="${e.id}">${picto(e)}<span>${e.name}</span></button>`).join('');
-    const e = EMO.find((x) => x.id === emoSel);
-    ghostK('emo', 1 - e.out, FN[e.id]);
+    R.setAttribute('aria-label', `עוצמת הרגשות השבוע: ${FEEL.map((e) => `${e.name} ${e.v}, יצא ${Math.round(outWeek(e.id) * 100)}%`).join(', ')}`);
+    $('#emo-pick').innerHTML = FEEL.map((e) => `<button type="button" role="radio" aria-checked="${e.id === emoSel}" data-emo="${e.id}">${picto(e)}<span>${e.name}</span></button>`).join('');
+    const e = FEEL.find((x) => x.id === emoSel);
+    const out = outWeek(e.id);
+    ghostK('emo', 1 - out, FN[e.id]);
     $('#emo-det').innerHTML = `<div class="panel-row"><h2 class="panel-h emo-h">${picto(e)}${e.name}</h2>
       <span class="panel-val"><b class="num">${e.v}</b> מתוך <span class="num">99</span></span></div>
-      <p class="emo-out">יצא החוצה <b class="num">${Math.round(e.out * 100)}%</b> · השאר נשאר בפנים</p>
+      <p class="emo-out">יצא החוצה <b class="num">${Math.round(WEEK[e.id][0] / WEEK[e.id][1] * 100)}%</b> · ${leftIn(e.id)}</p>
+      ${stageRow(e.id, 1 - WEEK[e.id][0] / WEEK[e.id][1])}
       <ul class="emo-states">${e.states.map(([n, v]) => `<li><span>${n}</span><span class="bar"><i style="width:${v * 10}%;background:${e.fill}"></i></span><b class="num">${v}</b></li>`).join('')}</ul>
       <div class="emo-facts"><p><small>מה הדליק</small><b>${e.trigger}</b></p><p><small>מה עשית עם זה</small><b>${e.did}</b></p></div>`;
   };
@@ -745,18 +649,18 @@
 
   /* ── the crew: a shared shape, no ranks; you can see who is sharp and reach him ── */
   const CREW = ([
-    { id: 'ido', name: 'עידו', init: 'ע', fill: PAL.person, r: .22, last: 'שקט 4 ימים. גם ה-MPL שלו עולה.' },
-    { id: 'doron', name: 'דורון', init: 'ד', fill: PAL.person, r: .7, last: 'דיבר עם אבא שלו אתמול, 40 דק׳.' },
-    { id: 'alon', name: 'אלון', init: 'א', fill: PAL.person, r: .5, last: 'שלח "בוא נדבר" בקבוצה. אף אחד לא ענה.' },
-    { id: 'yoni', name: 'יוני', init: 'י', fill: PAL.person, r: .38, last: 'במילואים. החיישן לא מסונכרן.', off: true },
+    { id: 'ido', name: 'עידו', init: 'ע', fill: PAL.person, f: 'fear', r: .22, last: 'שקט 4 ימים. גם ה-MPL שלו עולה.' },
+    { id: 'doron', name: 'דורון', init: 'ד', fill: PAL.person, f: 'joy', r: .7, last: 'דיבר עם אבא שלו אתמול, 40 דק׳.' },
+    { id: 'alon', name: 'אלון', init: 'א', fill: PAL.person, f: 'shame', r: .5, last: 'שלח "בוא נדבר" בקבוצה. אף אחד לא ענה.' },
+    { id: 'yoni', name: 'יוני', init: 'י', fill: PAL.person, f: 'anger', r: .38, last: 'במילואים. החיישן לא מסונכרן.', off: true },
   ]);
   /* ── שיתוף: the running apps' feed, card for card (who, when, title, three stats, the trace, applause).
      The trace is the man's shape; the applause is a hug; the app posts his streaks for him, the bad ones too. ── */
   const POSTS = [
-    { id: 'doron', when: 'אתמול · 21:40 · רמת גן', title: 'שיחה עם אבא', stats: [['משך', '40:12'], ['שחרור', '71%'], ['עומס', '−3.8']], hugs: 14, talk: 3 },
-    { id: 'ido', when: 'היום · 06:10 · פורסם אוטומטית', title: 'שיא אישי: 4 ימים בלי שחרור', badge: 'שיא אישי', stats: [['רצף', '4 ימים'], ['שחרור', '9%'], ['עומס', '17.9']], hugs: 11, talk: 0 },
+    { id: 'doron', when: 'אתמול · 21:40 · רמת גן', title: 'שיחה עם אבא', stats: [['משך', '40:12'], ['יצא', '71%'], ['עומס', '−3.8']], hugs: 14, talk: 3 },
+    { id: 'ido', when: 'היום · 06:10 · פורסם אוטומטית', title: 'שיא אישי: 4 ימים שכלום לא יצא', badge: 'שיא אישי', stats: [['רצף', '4 ימים'], ['יצא', '9%'], ['עומס', '17.9']], hugs: 11, talk: 0 },
     { id: 'alon', when: 'אתמול · 23:02', title: 'כתב "בוא נדבר" בקבוצה', stats: [['נקרא', '5/5'], ['תשובות', '0'], ['עומס', '12.4']], hugs: 0, talk: 0 },
-    { id: 'yoni', when: 'לפני 3 ימים · מילואים', title: 'פעילות לא סונכרנה', stats: [['חיישן', 'מנותק'], ['שחרור', '—'], ['עומס', '—']], hugs: 2, talk: 0 },
+    { id: 'yoni', when: 'לפני 3 ימים · מילואים', title: 'פעילות לא סונכרנה', stats: [['חיישן', 'מנותק'], ['יצא', '—'], ['עומס', '—']], hugs: 2, talk: 0 },
   ];
   // the hug: two half-rings holding each other (wheep-shapes, node 28:56)
   const HUG_I = '<svg viewBox="0 0 183 214" aria-hidden="true"><path d="M91 47.5a75.5 75.5 0 0 0 0 151"/><path d="M91.5 166.5a75.5 75.5 0 0 0 0-151"/></svg>';
@@ -764,10 +668,10 @@
   const statsHtml = (st) => `<dl class="post-stats">${st.map(([k, v]) => `<div><dt>${k}</dt><dd class="num"><bdi>${v}</bdi></dd></div>`).join('')}</dl>`;
   const mine = { shared: false, hugs: 0 };
   const renderMine = () => {
-    const rel = Math.max(1, Math.round(heroTarget() * 99)), st = [['שחרור', `${rel}%`], ['עומס', (liveMpl() * 21 / 1000).toFixed(1)], ['בלי שחרור', '12 ימים']];
+    const rel = Math.max(1, Math.round(heroTarget() * 99)), st = [['יצא', `${rel}%`], ['עומס', (liveMpl() * 21 / 1000).toFixed(1)], ['בלי בכי', '12 ימים']];
     $('#post-mine').innerHTML = `
       <header class="post-head"><span class="avatar avatar-me">אני</span><p><b>${mine.shared ? 'אתה' : 'היום שלך'}</b><small>${mine.shared ? 'היום · עכשיו' : 'טיוטה · רק אתה רואה'}</small></p></header>
-      <h3 class="post-title">${mine.shared ? '12 ימים בלי שחרור' : 'עוד לא שיתפת היום'}</h3>
+      <h3 class="post-title">${mine.shared ? '12 ימים בלי בכי' : 'עוד לא שיתפת היום'}</h3>
       ${statsHtml(st)}
       ${mine.shared
         ? `<footer class="post-foot"><span class="hug is-static">${HUG_I}<b class="num">${mine.hugs}</b> חיבוקים</span><span class="post-talk">${mine.hugs ? 'עידו ראה' : 'נשלח לחבר\'ה'}</span></footer>`
@@ -782,7 +686,7 @@
           <button type="button" class="post-call" data-crew-call="${f.id}" aria-label="להתקשר ל${f.name}">${CALL_I}</button></header>
         <h3 class="post-title">${p.badge ? `<span class="post-badge is-win">${p.badge}</span>` : ''}${p.title}</h3>
         ${statsHtml(p.stats)}
-        <div class="post-trace">${mini(f.r, 'mini post-shape', !!f.off, `הצורה של ${f.name}`, undefined, 'burst', 11)}</div>
+        <div class="post-trace">${mini(f.r, 'mini post-shape', !!f.off, `הצורה של ${f.name}: ${EMO[f.f].he}`, f.f)}</div>
         <footer class="post-foot"><button type="button" class="hug" data-hug="${p.id}" aria-pressed="${!!p.mine}">${HUG_I}<b class="num">${p.hugs}</b> חיבוקים</button>
           <span class="post-talk">${p.talk ? `${p.talk} תגובות` : 'אין תגובות'}</span></footer></li>`;
     }).join('');
@@ -805,7 +709,7 @@
   $('#crew-invite').addEventListener('click', () => { $('#crew-out').textContent = 'קוד הזמנה: WHP-4417. בתוקף 24 שעות. מי שמצטרף רואה את הצורה שלך.'; });
   renderCrew();
 
-  /* ── רווחה: points for what came out. Personal only: no table, no ranks, nobody sees the balance ── */
+  /* ── כוכבים: points for what came out. Personal only: no table, no ranks, nobody sees the balance ── */
   const GAIN = { bal: 340, led: [] };
   const EARN = [
     ['בכי מאומת', 50, 'נמדד אוטומטית'],
@@ -816,12 +720,12 @@
   ];
   const SHOP = [
     { t: 'ערב זוגי · מסעדה לשניים', c: 300, n: 'שולחן שקט, בלי מסך' },
-    { t: 'סדנת שליטה בכעסים · 4 מפגשים', c: 400, n: `לפי השרשרת: ${METRICS.find((m) => m.id === 'anger').sub.match(/\d+/)[0]} כעסים נשארו בפנים היום` },
+    { t: 'סדנת שליטה בכעסים · 4 מפגשים', c: 400, n: `לפי השרשרת: ${WEEK.anger[1] - WEEK.anger[0]} כעסים נשארו בפנים השבוע` },
     { t: 'מנוי חודשי ליוגה או לבריכה', c: 450, n: 'תנועה: 45 מתוך 100 היום' },
-    { t: 'מפגש עם מטפל · 50 דק׳', c: 500, n: 'מהרשימה של קופת רווחה, בלי הפניה' },
+    { t: 'מפגש עם מטפל · 50 דק׳', c: 500, n: 'בלי הפניה, בלי תור' },
     { t: 'סדנת זוגיות · לדבר בלי לנצח', c: 650, n: 'ערב אחד, שניכם' },
     { t: 'עיסוי זוגי', c: 700, n: '60 דק׳ · שתי מיטות' },
-    { t: 'יום חופש מהעבודה, בלי להסביר', c: 1200, n: 'המעסיק מקבל אישור, לא סיבה' },
+    { t: 'יום לעצמך, בלי טלפון', c: 1200, n: 'יום שלם, בלי להסביר לאף אחד' },
   ];
   let tick = 0;
   const clock = () => { const m = 41 + tick++ * 3; return `${9 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
@@ -835,7 +739,7 @@
     $('#led-sum').innerHTML = sum ? `<span class="num">+${sum}</span> היום` : '';
     $('#ledger').innerHTML = GAIN.led.length
       ? GAIN.led.map(([t, p, at]) => `<li><span class="num l-at">${at}</span><span class="l-t">${t}</span><b class="num l-p">+${p}</b></li>`).join('')
-      : '<li class="l-empty">עוד לא הרווחת היום. 12 ימים בלי שחרור לא שווים כוכבים.</li>';
+      : '<li class="l-empty">עוד לא הרווחת היום. מה שנשאר בפנים לא שווה כוכבים.</li>';
     $('#earn').innerHTML = EARN.map(([t, p, how]) => `<li><span class="e-t">${t}</span><b class="num e-p">+${p}</b>${['talk', 'group', 'care'].includes(how) ? `<button type="button" class="crew-btn e-go" data-earn="${how}">${how === 'group' ? 'לפתוח' : how === 'talk' ? 'להתקשר לעידו' : 'לטפל'}</button>` : `<span class="e-how">${how}</span>`}</li>`).join('');
     $('#shop').innerHTML = SHOP.map((x, i) => `<li class="${x.done ? 'is-done' : ''}"><span class="s-t">${x.t}<small>${x.n}</small></span><span class="num s-c">${x.c}</span><button type="button" class="crew-btn" data-buy="${i}" ${x.done || x.c > GAIN.bal ? 'disabled' : ''}>${x.done ? 'מומש' : 'לממש'}</button></li>`).join('');
     // three at a time (Hick): the closest rewards first, the rest one tap away
@@ -866,24 +770,24 @@
     if (!b.classList.contains('is-armed')) {                // first tap: say who gets told
       $$('#shop .is-armed').forEach((o) => { o.classList.remove('is-armed'); o.textContent = 'לממש'; });
       b.classList.add('is-armed'); b.textContent = 'לאשר';
-      $('#gain-out').textContent = `${x.t} · ${x.c} כוכבים. המעסיק יקבל אישור ותאריך, לא סיבה. הקשה נוספת מממשת.`;
-      return fx(b, 'is-pressed');
+      $('#gain-out').textContent = `${x.t} · ${x.c} כוכבים. הקשה נוספת מממשת.`;
+      return fx(b, 'is-tap');
     }
     const was = GAIN.bal;
     GAIN.bal -= x.c; x.done = true; x.code = `WHP-${1000 + Math.floor(Math.random() * 9000)}`; x.at = clock();
-    $('#shop-more').addEventListener('click', () => { $('#shop').classList.add('is-all'); $('#shop-more').hidden = true; });
-  renderGain(); renderPerks();
+    renderGain(); renderPerks();
     countTo($('#gain-bal'), was, GAIN.bal);
     fx($(`#shop [data-buy="${SHOP.indexOf(x)}"]`).closest('li'), 'is-stamped');
     flyPts(`−${x.c}`, b);
-    $('#gain-out').textContent = `מומש: ${x.t}. הקוד ${x.code} נשלח לקופת רווחה, שתעדכן את המעסיק שלך. נשמר ב"ההטבות שלי" בפרופיל.`;
+    $('#gain-out').textContent = `מומש: ${x.t}. הקוד ${x.code} נשמר ב"ההטבות שלי" בפרופיל.`;
   });
+  $('#shop-more').addEventListener('click', () => { $('#shop').classList.add('is-all'); $('#shop-more').hidden = true; });
   // the profile keeps what he redeemed
   const renderPerks = () => {
     const mine = SHOP.filter((x) => x.done);
     $('#my-perks').innerHTML = mine.length
       ? mine.map((x) => `<li><span class="p-t">${x.t}<small>מומש היום ב-<span class="num">${x.at}</span> · בתוקף עד <span class="num">31.1.2027</span></small></span><b class="num p-code">${x.code}</b></li>`).join('')
-      : '<li class="p-empty">עוד לא מימשת כלום. <button type="button" class="link-btn" data-go="gain">לרווחה</button></li>';
+      : '<li class="p-empty">עוד לא מימשת כלום. <button type="button" class="link-btn" data-go="gain">לכוכבים</button></li>';
     $('#perks-n').textContent = mine.length ? `${mine.length}` : '';
   };
   $('#my-perks').addEventListener('click', (e) => { if (e.target.closest('[data-go]')) show('gain'); });
@@ -902,9 +806,9 @@
   // each day's roundness: right after a cry the shape is round, it sharpens with every dry day
   const monthRound = month.map((_, i) => Math.min(1, Math.exp(-(i < 17 ? i + 2 : i - 17) / 3.2) * 1.05));
   const RANGES = {
-    week: { press: month.slice(-7), round: monthRound.slice(-7), unverified: 0, gap: null, mark: null,
+    week: { mpl: month.slice(-7), round: monthRound.slice(-7), unverified: 0, gap: null, mark: null,
       labels: [[0, 'ד׳ 9.12'], [3, 'ש׳ 12.12'], [6, 'היום']], since: 'בשבוע' },
-    month: { press: month, round: monthRound, unverified: 23, gap: 20, mark: 17,
+    month: { mpl: month, round: monthRound, unverified: 23, gap: 20, mark: 17,
       labels: [[0, '16.11'], [15, '1.12'], [29, 'היום']], since: 'ב-30 יום' },
   };
   let range = 'month';
@@ -914,7 +818,7 @@
   // one line, one fill: MPL over time (right = oldest, as Hebrew reads); events sit in their own lane under the axis
   const drawTrends = () => {
     const r = RANGES[range];
-    const P = r.press, n = P.length;
+    const P = r.mpl, n = P.length;
     const L = 30, R = W - 6, top = 14, base = 150, lane = 172;
     const x = (i) => R - (i / (n - 1)) * (R - L);
     const y = (v) => top + (1 - v / 1000) * (base - top);
@@ -936,7 +840,7 @@
     g += `<line x1="${L}" x2="${R}" y1="${base}" y2="${base}" class="c-base"/>`;
     // the event lane: what happened, under the day it happened
     const ev = [];
-    if (r.mark != null) ev.push([r.mark, 'בכי', `<path d="${shapePath(5, .1, 7, x(r.mark), lane)}" fill="#4F9BFF" class="c-ev"/>`]);
+    if (r.mark != null) ev.push([r.mark, 'בכי', `<path d="${shapePath(FN.cry, .1, 7, x(r.mark), lane)}" fill="${PAL.cry}" class="c-ev"/>`]);
     if (r.gap != null) ev.push([r.gap, 'חיישן', `<rect x="${x(r.gap) - 6}" y="${lane - 6}" width="12" height="12" rx="3" fill="url(#g-hatch)" class="c-ev"/>`]);
     if (r.unverified != null && tearState !== 'rejected') ev.push([r.unverified, tearState === 'confirmed' ? 'בבדיקה' : 'דמעה?', `<circle cx="${x(r.unverified)}" cy="${lane}" r="6.5" fill="#FFFFFF" class="c-ev" stroke-dasharray="${tearState === 'confirmed' ? '0' : '3 2'}"/>`]);
     ev.forEach(([i, label, mark], k) => {
@@ -945,12 +849,12 @@
     // today: the one point that is called out
     g += `<circle cx="${x(n - 1)}" cy="${y(P[n - 1])}" r="6" class="c-now"/>`;
     g += r.labels.map(([i, l]) => `<text x="${x(i)}" y="${ev.length ? lane + 56 : lane + 4}" direction="ltr" text-anchor="${i === 0 ? 'end' : i === n - 1 ? 'start' : 'middle'}" class="c-x">${l}</text>`).join('');
-    const svg = $('#chart-press');
+    const svg = $('#chart-mpl');
     svg.setAttribute('viewBox', `0 0 340 ${ev.length ? 234 : 182}`);
     svg.innerHTML = `<defs><pattern id="g-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(0,0,0,.45)" stroke-width="1.5"/></pattern></defs>${g}`;
-    $('#press-now').textContent = P[n - 1];
+    $('#mpl-now').textContent = P[n - 1];
     const first = P.find((v) => v != null), delta = P[n - 1] - first;
-    $('#press-delta').innerHTML = `<span dir="ltr" class="num">${delta >= 0 ? '+' : '−'}${Math.abs(delta)}</span> ${r.since}`;
+    $('#mpl-delta').innerHTML = `<span dir="ltr" class="num">${delta >= 0 ? '+' : '−'}${Math.abs(delta)}</span> ${r.since}`;
     $$('#screen-trends [data-only]').forEach((el) => { el.hidden = el.dataset.only !== range; });
   };
   $$('#range button').forEach((b) => b.addEventListener('click', () => {
@@ -959,41 +863,28 @@
     drawTrends();
   }));
 
-  // four measures across the last four weeks: one row per measure, one tile per week, coloured by how round it was
+  // five feelings across the last four weeks: one row per feeling, one tile per week; the tile's shape is the stage it was held at
   const WEEK_LABELS = ['16.11', '23.11', '30.11', '7.12'];
-  const WEEKS = {
-    cry: { r: [.35, .2, .92, .08], v: ['1', '0', '2', '0'] },
-    anger: { r: [.45, .42, .36, .3], v: ['2/4', '2/5', '1/4', '1/3'] },
-    press: { r: [.55, .46, .33, .22], v: ['4', '5', '7', '9'] },
-    talk: { r: [.5, .55, .6, .67], v: ['2', '3', '3', '4'] },
+  const WEEKS = {                                            // r: how much got out, 0–1 · v: shown / felt
+    joy: { r: [.6, .71, .75, .83], v: ['3/5', '5/7', '3/4', '5/6'] },
+    cry: { r: [.33, .06, 1, .06], v: ['1/3', '0/2', '2/2', '0/1'] },
+    shame: { r: [.5, .4, .33, .25], v: ['2/4', '2/5', '1/3', '1/4'] },
+    anger: { r: [.5, .4, .25, .33], v: ['2/4', '2/5', '1/4', '1/3'] },
+    fear: { r: [.5, .33, .25, .2], v: ['2/4', '2/6', '1/4', '1/5'] },
   };
-  const trendWord = (a2) => { const d = a2[a2.length - 1] - a2[0]; return d > .08 ? 'משתחרר' : d < -.08 ? 'נאגר' : 'יציב'; };
-  $('#measures-weeks').innerHTML = `<colgroup><col class="c-name"><col span="4"><col class="c-trend"></colgroup><thead><tr><th scope="col"><span class="sr">מדד</span></th>${WEEK_LABELS.map((w, i) => `<th scope="col" class="num">${i === WEEK_LABELS.length - 1 ? 'השבוע' : w}</th>`).join('')}<th scope="col"><span class="sr">מגמה</span></th></tr></thead><tbody>`
-    + METRICS.map((m) => {
-      const w = WEEKS[m.id], t = trendWord(w.r);
-      return `<tr><th scope="row">${mini(m.round(), 'mini mw-icon', false, '', m.fill, m.base, m.n)}<span>${m.name}</span></th>${w.v.map((v, i) => `<td><span class="mw-tile">${mini(w.r[i], 'mini mw-shape', false, '', m.fill)}<b class="num">${v}</b></span></td>`).join('')}<td><span class="mw-trend is-${t === 'משתחרר' ? 'up' : t === 'נאגר' ? 'down' : 'flat'}">${t}</span></td></tr>`;
+  const trendWord = (a2) => { const d = a2[a2.length - 1] - a2[0]; return d > .08 ? 'נפתח' : d < -.08 ? 'נאגר' : 'יציב'; };
+  $('#measures-weeks').innerHTML = `<colgroup><col class="c-name"><col span="4"><col class="c-trend"></colgroup><thead><tr><th scope="col"><span class="sr">רגש</span></th>${WEEK_LABELS.map((w, i) => `<th scope="col" class="num">${i === WEEK_LABELS.length - 1 ? 'השבוע' : w}</th>`).join('')}<th scope="col"><span class="sr">מגמה</span></th></tr></thead><tbody>`
+    + KEYS.map((k) => {
+      const w = WEEKS[k], t = trendWord(w.r);
+      return `<tr><th scope="row">${fig(k, PAL[k], 'fig mw-icon')}<span>${EMO[k].he}</span></th>${w.v.map((v, i) => `<td><span class="mw-tile">${mini(w.r[i], 'mini mw-shape', false, '', k)}<b class="num">${v}</b></span></td>`).join('')}<td><span class="mw-trend is-${t === 'נפתח' ? 'up' : t === 'נאגר' ? 'down' : 'flat'}">${t}</span></td></tr>`;
     }).join('') + '</tbody>';
 
   // the key reads the same rule: sharp = stayed in, soft = got out
-  $('#mw-key').innerHTML = `${mini(0, 'mini mk-shape')}נשאר בפנים${mini(.5, 'mini mk-shape')}באמצע${mini(1, 'mini mk-shape')}יצא`;
+  $('#mw-key').innerHTML = `${mini(1, 'mini mk-shape', false, '', 'cry', PAL.mute)}יצא${mini(.5, 'mini mk-shape', false, '', 'cry', PAL.mute)}באמצע${mini(0, 'mini mk-shape', false, '', 'cry', PAL.mute)}נשאר בפנים`;
 
-  // December 2026 calendar (1.12 is a Tuesday; columns run Sunday → Saturday, right to left).
-  // Every marked day carries a hand glyph and one line of context; one day is left untagged.
-  const DAYLOG = {
-    3:  { g: 'cry', text: '11 דק׳ · ברמזור בדרך הביתה.' },
-    6:  { g: null, gap: true, text: 'החיישן הוסר בין 02:10 ל-07:40. לא תויג.' },
-    8:  { g: 'anger', text: 'כעס מופנם · ישיבת צוות.' },
-    9:  { g: 'cry', unverified: true },
-    10: { g: 'press', n: 2, text: 'הדחקה ×2 · "הכל טוב, אחי".' },
-    11: { g: 'press', n: 3, text: 'הדחקה ×3 · ארוחת שישי.' },
-    13: { g: 'anger', text: 'כעס מופנם · 40 דקות בפקק באיילון.' },
-    14: { g: 'press', n: 2, text: 'הדחקה ×2 · אבא שאל מה נשמע.' },
-    15: { g: 'press', n: 2, text: 'הדחקה ×2 · עד עכשיו.' },
-    18: { g: null, fc: true, text: 'תחזית · 60% · ארוחת ערב משפחתית.' },
-  };
   const TEAR = {
     pending: 'דמעה לא מאומתת · <span class="num">0.4</span> מ״ל · סיבה אפשרית: בצל.',
-    confirmed: 'נשלח לאימות ידני בקופת רווחה. זמן טיפול משוער: 14 ימי עסקים.',
+    confirmed: 'נשלח לאימות ידני. זמן טיפול משוער: 14 ימי עסקים.',
     rejected: 'נמחק. הרצף נשמר.',
   };
   const cal = $('#cal');
@@ -1009,7 +900,7 @@
           log?.gap ? 'gap' : '', log?.unverified && !hideTear ? 'unverified' : '', calSel === day ? 'is-sel' : '',
         ].join(' ');
         const r0 = day <= 15 ? monthRound[day + 14] : day === 18 ? .66 : null;
-        const shape = r0 != null && !log?.gap ? mini(r0, 'mini cal-shape', day > 15 || (day === 9 && !hideTear), '') : '';
+        const shape = r0 != null && !log?.gap ? mini(r0, 'mini cal-shape', day > 15 || (day === 9 && !hideTear), '', domOf(day)) : '';
         const label = `${day} בדצמבר${log?.unverified && !hideTear ? ', דמעה לא מאומתת' : log?.text ? `, ${log.text}` : ''}`;
         return `<button type="button" class="c ${cls}" data-day="${day}" aria-pressed="${calSel === day}" aria-label="${label}">${shape}<span class="num">${day}</span></button>`;
       }).join('');
@@ -1025,7 +916,7 @@
       return;
     }
     const text = log?.text || (calSel > 15 ? 'עוד לא נמדד.' : 'אין רישום.');
-    box.innerHTML = `<p class="cd-line">${date}${log?.g ? glyph(log.g, 'glyph glyph-detail') : ''}<span>${text}</span></p>`;
+    box.innerHTML = `<p class="cd-line">${date}${log?.g ? glyph(log.g, 'glyph glyph-detail', log.k) : ''}<span>${text}</span></p>`;
   };
   cal.addEventListener('click', (e) => {
     const b = e.target.closest('[data-day]');
@@ -1039,7 +930,7 @@
     if (!b) return;
     tearState = b.dataset.tear;
     // the decision follows him everywhere: Today's measure, the shape tab note, the week in words
-    METRICS[0].sub = tearState === 'rejected' ? 'הדמעה נמחקה' : 'בבדיקה בקופה';
+    SUB.cry = tearState === 'rejected' ? 'הדמעה נמחקה' : 'בבדיקה';
     NOTES[6] = tearState === 'rejected' ? 'הדמעה נמחקה. הרצף נשמר.' : 'דמעה לא מאומתת · נשלחה לאימות ידני.';
     renderMetrics();
     const storyRow = $('#story li');
@@ -1047,28 +938,22 @@
     $('#pending-badge').hidden = true;
     renderCal(); renderDetail(); drawTrends();
   });
-  $('#cal-key').innerHTML = `<li>${mini(.08, 'mini ck-shape')}נשאר בפנים</li><li>${mini(.95, 'mini ck-shape')}יצא</li>`
+  $('#cal-key').innerHTML = `<li>${mini(.05, 'mini ck-shape', false, '', 'cry', PAL.mute)}נשאר בפנים</li><li>${mini(1, 'mini ck-shape', false, '', 'cry', PAL.mute)}יצא</li>`
     + '<li><i class="ck-unv"></i>לא מאומת</li><li><i class="ck-gap"></i>חיישן מנותק</li>';
   renderCal();
 
   // small data: the week as the man tagged it himself
-  const STORY = [
-    ['ד׳ 9.12', 'cry', 'אולי בצל. אולי לא.'],
-    ['ה׳ 10.12', 'press', 'אמרתי "הכל טוב, אחי" פעמיים.'],
-    ['ו׳ 11.12', 'press', 'ארוחת שישי. שלוש פעמים "לא משנה".'],
-    ['ש׳ 12.12', null, 'ישנתי עד 11.'],
-    ['א׳ 13.12', 'anger', 'פקק באיילון. 40 דקות של שתיקה.'],
-    ['ב׳ 14.12', 'press', 'אבא שאל מה נשמע. "סבבה".'],
-    ['היום', null, 'לא תויג.'],
+  const STORY = [                                            // [day, feeling, held in 0–1, his words]
+    ['ד׳ 9.12', 'cry', .45, 'אולי בצל. אולי לא.'],
+    ['ה׳ 10.12', 'shame', .9, 'אמרתי "הכל טוב, אחי" פעמיים.'],
+    ['ו׳ 11.12', 'fear', 1, 'ארוחת שישי. שלוש פעמים "לא משנה".'],
+    ['ש׳ 12.12', null, 0, 'ישנתי עד 11.'],
+    ['א׳ 13.12', 'anger', .95, 'פקק באיילון. 40 דקות של שתיקה.'],
+    ['ב׳ 14.12', 'cry', .85, 'אבא שאל מה נשמע. "סבבה".'],
+    ['היום', null, 0, 'לא תויג.'],
   ];
-  $('#story').innerHTML = STORY.map(([d, g, t]) => `
-    <li><span class="st-day">${d}</span><span class="st-mark">${g ? glyph(g) : '<i class="st-empty" aria-hidden="true"></i>'}</span><span class="st-text${t === 'לא תויג.' ? ' is-empty' : ''}">${t}</span></li>`).join('');
-
-  /* ── profile: sharing reveals what it pays ── */
-  $('#share').addEventListener('change', (e) => {
-    $('#share-out').hidden = !e.target.checked;
-    if (e.target.checked) $('#screen-profile').scrollTo({ top: 1e5, behavior: reduced ? 'auto' : 'smooth' });
-  });
+  $('#story').innerHTML = STORY.map(([d, g, k, t], i) => `
+    <li><span class="st-day">${d}</span><span class="st-mark">${g ? glyph(g, 'glyph', k, `:s${i}`) : '<i class="st-empty" aria-hidden="true"></i>'}</span><span class="st-text${t === 'לא תויג.' ? ' is-empty' : ''}">${t}</span></li>`).join('');
 
   /* ── profile: goal stepper ── */
   const goal = $('#goal-rain');
@@ -1097,16 +982,16 @@
       step.classList.remove('is-paired'); st.textContent = 'מחפש שרשרת…'; go.disabled = true;
       pairT = setTimeout(() => { step.classList.add('is-paired'); st.textContent = 'מחוברת · סוללה 64%'; go.disabled = false; go.focus(); }, 1600);
     }
-    if (n === 5) {                                         // calibration: the rings look for a baseline and find none
+    if (n === 5) {                                         // calibration: five rings, one per feeling, look for a baseline and find none
       $('#su-cal').textContent = '';
       $('#su-dials').innerHTML = DIALS.map(() => `<svg viewBox="0 0 120 120"><circle class="dial-track" cx="60" cy="60" r="${RING}"/><path class="dial-arc"/></svg>`).join('');
       const arcs = $$('#su-dials .dial-arc');
       const t0 = performance.now();
       const spin = (t) => {
         arcs.forEach((el, i) => {
-          const k = (t - t0) / 1000, r = .5 + .5 * Math.sin(k * 1.4 + i * 1.6);   // it keeps changing its mind, colour by colour
+          const k = (t - t0) / 1000, r = .5 + .5 * Math.sin(k * 1.4 + i * 1.6);   // it keeps changing its mind, feeling by feeling
           el.setAttribute('d', ringArc(.28, 1, 0));
-          el.style.stroke = kbColor(r);
+          el.style.stroke = PAL[KEYS[i]]; el.style.opacity = (.3 + .7 * r).toFixed(2);
           el.style.transform = `rotate(${((k * 220 + i * 70) % 360).toFixed(1)}deg)`;
         });
         calRaf = requestAnimationFrame(spin);
@@ -1177,6 +1062,36 @@
   $$('[data-setup]').forEach((b) => b.addEventListener('click', openSetup));
 
   // the app opens on setup, or where the style switch left it
+  /* Paper: the wrapped's grain tile (a copy of v2/story.js → grainTile()) over the whole phone, overlay at 20%, half scale.
+     Overlay leaves near-black and white almost untouched, so it shows on the feeling colours and small text stays sharp. */
+  function grainTile() {
+    const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d');
+    // soft mottling: a coarse random grid drawn up with smoothing, tiled 3×3 so the edges meet
+    const m = document.createElement('canvas'); m.width = m.height = 24;
+    const mx = m.getContext('2d'), mi = mx.createImageData(24, 24);
+    for (let i = 0; i < mi.data.length; i += 4) { const v = 128 + (Math.random() - .5) * 46; mi.data[i] = mi.data[i + 1] = mi.data[i + 2] = v; mi.data[i + 3] = 255; }
+    mx.putImageData(mi, 0, 0);
+    x.imageSmoothingEnabled = true;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) x.drawImage(m, dx * N, dy * N, N, N);
+    // fine grain on top
+    const im = x.getImageData(0, 0, N, N);
+    for (let i = 0; i < im.data.length; i += 4) { const g = (Math.random() - .5) * 70; im.data[i] += g; im.data[i + 1] += g; im.data[i + 2] += g; }
+    x.putImageData(im, 0, 0);
+    // fibres: short soft strokes, light and dark
+    for (let f = 0; f < 140; f++) {
+      const px = Math.random() * N, py = Math.random() * N, a = Math.random() * Math.PI, l = 6 + Math.random() * 22;
+      x.strokeStyle = Math.random() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.3)'; x.lineWidth = .6 + Math.random() * .8;
+      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * .5 + (Math.random() - .5) * 6, py + Math.sin(a) * l * .5 + (Math.random() - .5) * 6, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+    }
+    return c.toDataURL('image/png');
+    }
+  {
+    const g = document.createElement('div'); g.setAttribute('aria-hidden', 'true');
+    g.style.cssText = `position:absolute;inset:0;z-index:99;border-radius:inherit;pointer-events:none;mix-blend-mode:overlay;opacity:.2;background:url(${grainTile()}) 0 0/256px 256px`;
+    $('.phone').append(g);
+  }
+
   const back = sessionStorage.getItem('wheepTab'); sessionStorage.removeItem('wheepTab');
   if (back && $(`#screen-${back}`)) show(back);
   else openSetup(); // every refresh recalibrates; only the style switch skips it

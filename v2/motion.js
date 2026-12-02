@@ -79,7 +79,7 @@ function mState(T, lag) {
 function mSpin(T, n, dir, teeth) { return dir * (teeth || 1) * (2 * Math.PI / n) * mT(T) / LOOP; }
 // a slow breath, twice per loop
 function mBreath(T, amt) { return 1 + amt * Math.sin(4 * Math.PI * mT(T) / LOOP); }
-// the four drawn keyframes of the shape (clover, soft square, rounded star, needle)
-var M_KEYS = [0, .34, .67, 1];
+// the six drawn stages of every feeling's shape (shape.js → STAGE_K): 0 the plain shape … 1 its extreme
+var M_KEYS = [0, .2, .4, .6, .8, 1];
 
 if (typeof module !== 'undefined') module.exports = { LOOP: LOOP, BEATS: BEATS, BEAT: BEAT, mT: mT, mHash: mHash, mEase: mEase, mBeat: mBeat, mSeq: mSeq, mPick: mPick, mPhase: mPhase, mRot: mRot, mFlip: mFlip, mPack: mPack, mPop: mPop, mStampAt: mStampAt, mClearAt: mClearAt, mCount: mCount, mHit: mHit, mSmooth: mSmooth, mState: mState, mSpin: mSpin, mBreath: mBreath, M_KEYS: M_KEYS };

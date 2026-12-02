@@ -1,108 +1,140 @@
-/* WHEEP v2 · one shape for every feeling.
-   n = number of points (each emotion owns one, from 3).
-   k = quality, 0 = very bouba … 1 = very kiki.
-   The four Figma drawings (wheep-shapes, Group 6) are the keyframes:
-   clover → soft square → rounded star → needle star. */
+/* WHEEP v2 · every feeling has its own shape family, in six stages.
+   n = the feeling's id (EMO[x].n): 3 sadness (triangle), 4 joy (square), 5 anxiety (trapezoid), 6 anger (hexagon), 7 shame (circle).
+   k = quality, 0 = the plain base shape (soft, shown) … 1 = its extreme (sharp or choked, held in).
+   The six stages sit at k = 0, .2, .4, .6, .8, 1 (STAGE_K); between them the outline blends point by point.
+   After the hand sketches of 2 Dec 2026:
+   sadness  triangle  → hollow triangle → three-armed star
+   joy      square    → clover → four-point star
+   anxiety  trapezoid → round M → jagged M
+   anger    hexagon   → saw → pinwheel sun
+   shame    circle    → peanut → 8 → squashed 8 */
 
-// seven feelings, seven distinct colours (around the whole wheel; ink text on each is ≥5.9:1)
+// five feelings, five colours (the hexes of the earlier seven; aqua and violet are gone)
 const EMO = {
-  fear:    { n: 3, he: 'פחד',   en: 'fear',    c: '#5FE0D4' },
-  joy:     { n: 4, he: 'הנאה',  en: 'joy',     c: '#FFD23F' },
-  cry:     { n: 5, he: 'עצב',   en: 'sadness', c: '#4F9BFF' },   // key stays 'cry': sadness, measured by crying
-  release: { n: 6, he: 'שחרור', en: 'release', c: '#5CC95A' },
-  shame:   { n: 7, he: 'בושה',  en: 'shame',   c: '#FF8AC2' },
-  anger:   { n: 8, he: 'כעס',   en: 'anger',   c: '#FF5A36' },
-  press:   { n: 9, he: 'הדחקה', en: 'holding in', c: '#B678FF' },
+  joy:   { n: 4, he: 'שמחה', en: 'joy',     c: '#FFC02E' },
+  cry:   { n: 3, he: 'עצב',  en: 'sadness', c: '#4F9BFF' },   // key stays 'cry': sadness, measured by crying
+  shame: { n: 7, he: 'בושה', en: 'shame',   c: '#5CC95A' },
+  anger: { n: 6, he: 'כעס',  en: 'anger',   c: '#FF5A36' },
+  fear:  { n: 5, he: 'חרדה', en: 'anxiety', c: '#FF8AC2' },   // key stays 'fear': anxiety
 };
+const STAGE_K = [0, .2, .4, .6, .8, 1];
 
-// keyframes: wave mix [v = round tip/sharp valley, u = round both, t = sharp both], inner radius, exponent
-const KEYS = [
-  { k: 0,    w: [1, 0, 0], ri: .42, p: .55 },  // clover
-  { k: .34,  w: [0, 1, 0], ri: .74, p: 1.1 },  // soft square
-  { k: .67,  w: [0, 1, 0], ri: .24, p: 3.2 },  // rounded star
-  { k: 1,    w: [0, 0, 1], ri: .07, p: 2.6 },  // needle star
-];
+const TAU = 2 * Math.PI, lerp = (a, b, t) => a + (b - a) * t;
+const wrap = a => a - TAU * Math.round(a / TAU);              // → −π … π
 
-const lerp = (a, b, t) => a + (b - a) * t;
+/* Radius builders. Angles run clockwise from the top (0 = up). */
+// convex polygon from its edges [normal angle, distance]; e = corner sharpness (4 round … 40+ crisp)
+const poly = (edges, e) => a => { let s = 0; for (const [f, h] of edges) { const c = Math.cos(a - f); if (c > 0) s += Math.pow(c / h, e); } return Math.pow(s, -1 / e); };
+const ngon = (N, e, off = 0) => poly(Array.from({ length: N }, (_, i) => [off + (i + .5) * TAU / N, Math.cos(Math.PI / N)]), e);
+// star with N tips (tip at the top): inner radius ri, exponent p, wave w = [round tip/sharp valley, round both, sharp both]
+const star = (N, ri, p, w) => a => {
+  const f = (((a * N / TAU) % 1) + 1) % 1, d = Math.min(f, 1 - f);
+  const g = w[0] * Math.cos(Math.PI * d) + w[1] * (.5 + .5 * Math.cos(TAU * d)) + w[2] * (1 - 2 * d);
+  return ri + (1 - ri) * Math.pow(Math.max(g, 0), p);
+};
+const mix = (f, g, t) => a => lerp(f(a), g(a), t);
+const V = (a, c, w) => Math.max(0, 1 - Math.abs(wrap(a - c)) / w);   // a V-shaped notch at angle c, half-width w
+const trap = (ht, hb, hr, s, e) => poly([[0, ht], [Math.PI, hb], [Math.PI / 2 - s, hr], [s - Math.PI / 2, hr]], e);
+const eight = e => a => Math.sqrt(1 - (1 - e * e) * Math.sin(a) ** 2);   // 1 circle … 0 two touching circles
+// radius → point; tw twists the far points round (the pinwheel's bent blades), sx/sy squash
+const pol = (rf, tw = 0, sx = 1, sy = 1) => a => { const r = rf(a), b = a + tw * r; return [sx * r * Math.sin(b), -sy * r * Math.cos(b)]; };
 
-// One continuous curve through the four drawings (Catmull-Rom), so a morph that crosses a keyframe doesn't stop there.
-// (Smoothstep per segment eased each segment to a halt at every drawing: soft → sharp stalled twice on the way.)
-// The keyframes themselves are exact; only the in-betweens changed.
-const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-function params(k) {
-  k = Math.min(1, Math.max(0, k));
-  let i = 0;
-  while (i < KEYS.length - 2 && k > KEYS[i + 1].k) i++;
-  const A = KEYS[Math.max(0, i - 1)], B = KEYS[i], C = KEYS[i + 1], D = KEYS[Math.min(KEYS.length - 1, i + 2)], t = (k - B.k) / (C.k - B.k);
-  let w = B.w.map((_, j) => Math.max(0, cr(A.w[j], B.w[j], C.w[j], D.w[j], t)));
-  const sum = w.reduce((x, y) => x + y, 0) || 1; w = w.map(x => x / sum);
-  return { w, ri: Math.min(.92, Math.max(.04, cr(A.ri, B.ri, C.ri, D.ri, t))), p: Math.min(4, Math.max(.4, cr(A.p, B.p, C.p, D.p, t))) };
+// straight-edged star: N tips (tip at the top), valleys at radius ri
+const spike = (N, ri) => a => {
+  const B = Math.PI / N, f = (((a * N / TAU) % 1) + 1) % 1, th = Math.min(f, 1 - f) * TAU / N;
+  return ri * Math.sin(B) / (ri * Math.sin(B) * Math.cos(th) + (1 - ri * Math.cos(B)) * Math.sin(th));
+};
+// any outline drawn as corners [x, y] (y down) that can be seen whole from its centre
+const outline = pts => a => {
+  const dx = Math.sin(a), dy = -Math.cos(a); let r = 9;
+  pts.forEach((P, i) => {
+    const Q = pts[(i + 1) % pts.length], ex = Q[0] - P[0], ey = Q[1] - P[1], den = dx * ey - dy * ex;
+    if (!den) return;
+    const t = (P[0] * ey - P[1] * ex) / den, u = (P[0] * dy - P[1] * dx) / den;
+    if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9 && t < r) r = t;
+  });
+  return r;
+};
+const mShape = (top, peak, notch, foot) => outline([[-1, top], [-peak, -top], [0, notch], [peak, -top], [1, top], ...(foot == null ? [] : [[0, foot]])]);
+
+const R = [1, 0, 0], U = [0, 1, 0], T = [0, 0, 1];
+const tr = e => trap(.5, .5, .72, .4, e);
+const STAGES = {
+  3: [ngon(3, 3.4), ngon(3, 8), ngon(3, 60), spike(3, .36), spike(3, .24), spike(3, .13)].map(f => pol(f)),
+  4: [ngon(4, 12, Math.PI / 4), mix(ngon(4, 5, Math.PI / 4), star(4, .42, .55, R), .5), star(4, .42, .55, R),
+      star(4, .26, 2.2, U), spike(4, .26), spike(4, .12)].map(f => pol(f)),
+  5: [tr(9), tr(60), a => tr(7)(a) * (1 - .5 * V(a, 0, .8)), mShape(.5, .55, -.08), mShape(.6, .52, -.1, .42), mShape(.78, .42, -.02, .4)].map(f => pol(f)),
+  6: [pol(ngon(6, 60)), pol(spike(6, .74), .12), pol(spike(6, .62), .35), pol(spike(6, .52), .6),
+      pol(spike(6, .44), .85), pol(spike(6, .36), 1.15)],
+  7: [pol(eight(1)), pol(eight(.78)), pol(eight(.5)), pol(eight(.32)), pol(eight(.18)), pol(eight(.3), 0, 1.5, .72)],
+};
+// every stage fills the same radius
+for (const S of Object.values(STAGES)) S.forEach((f, i) => {
+  let m = 0; for (let j = 0; j < 360; j++) { const p = f(j / 360 * TAU); m = Math.max(m, Math.hypot(p[0], p[1])); }
+  S[i] = a => { const p = f(a); return [p[0] / m, p[1] / m]; };
+});
+
+// anxiety's three M stages blend by their corners, not by radius: a radial blend between two Ms whose peaks sit at
+// different angles left a second, small tip beside each peak mid-morph. [top, peak, notch, foot] as in mShape (stage 4: foot = top).
+const M_STAGES = [[.5, .55, -.08, .5], [.6, .52, -.1, .42], [.78, .42, -.02, .4]];
+function mBlend(x, a) {   // x = k·5, 3 … 5
+  const i = Math.min(1, Math.floor(x - 3)), t = x - 3 - i, P = M_STAGES[i].map((v, j) => lerp(v, M_STAGES[i + 1][j], t));
+  const pts = [[-1, P[0]], [-P[1], -P[0]], [0, P[2]], [P[1], -P[0]], [1, P[0]], [0, P[3]]];
+  const r = outline(pts)(a) / Math.max(...pts.map(p => Math.hypot(p[0], p[1])));   // same unit radius as the stages (a polygon is widest at a corner)
+  return [r * Math.sin(a), -r * Math.cos(a)];
 }
 
-// radius (0..1) at angle a for n points
-function radius(a, n, P) {
-  const f = ((((a * n) / (2 * Math.PI)) % 1) + 1) % 1;   // 0 at a tip; wrapped, so an angle shifted below 0 (the hand cut) doesn't stretch the top lobe
-  const d = Math.min(f, 1 - f);                         // 0 tip … .5 valley
-  const v = Math.cos(Math.PI * d);                      // round tip, sharp valley
-  const u = .5 + .5 * Math.cos(2 * Math.PI * d);        // round everywhere
-  const t = 1 - 2 * d;                                  // sharp everywhere
-  const g = P.w[0] * v + P.w[1] * u + P.w[2] * t;
-  return P.ri + (1 - P.ri) * Math.pow(Math.max(g, 0), P.p);
+// point on the unit shape of feeling n at quality k
+function unit(n, k, a) {
+  if (n === 5 && k > .6) return mBlend(Math.min(1, k) * 5, a);
+  const S = STAGES[n] || STAGES[4], x = Math.min(1, Math.max(0, k)) * 5, i = Math.min(4, Math.floor(x)), t = x - i;
+  const A = S[i](a); if (!t) return A;
+  const B = S[i + 1](a); return [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
 }
 
-/* Hand-cut (naive, after Matisse's cut-outs): every feeling has its own cut, the same everywhere it appears.
-   Its lobes are not equal: each is a little longer or shorter, a little early or late around the circle,
-   the whole is a bit lopsided and squashed, and some feelings have one flat side, as if cut along a straight edge.
-   n and k still decide the shape (points, bouba … kiki); the cut only makes it look made by hand.
-   SHAPE_HAND: 0 = the exact geometric drawing, 1 = fully naive; .5 (default) = a hand-made edge on the drawing. */
-var SHAPE_HAND = .5;   // half the cut: hand-made, not naive
+/* Hand-cut (after Matisse's cut-outs): every feeling has its own cut, the same everywhere it appears.
+   Scissors don't repeat themselves: the arms are not equal (each a little longer or shorter, a little early or late
+   round the centre), the edge wanders, and the whole is a bit lopsided and squashed.
+   The family and k decide the shape; the cut only makes it look made by hand.
+   SHAPE_HAND: 0 = the exact geometric drawing, 1 = fully naive; .5 (default). */
+var SHAPE_HAND = .5;
 const _cuts = {};
 function cutOf(n) {
   if (_cuts[n]) return _cuts[n];
   const h = j => { const x = Math.sin(n * 91.7 + j * 47.3) * 43758.5453; return x - Math.floor(x); };
-  const c = {
-    size: Array.from({ length: n }, (_, i) => 1 + (h(i + 1) - .5) * .62),    // each lobe its own length
-    shift: Array.from({ length: n }, (_, i) => (h(i + 40) - .5) * .5),       // and a little early or late
-    m1: { a: .06 + h(80) * .04, p: h(81) * 6.3 }, m2: { a: .04 + h(82) * .03, p: h(83) * 6.3 },   // lopsided, not round
-    sx: 1 + (h(90) - .5) * .26, flat: h(91) > .45 ? .66 + h(92) * .14 : 0,  // squashed; maybe one straight cut
-  };
+  // radial waves (harmonics 1, 2, 3, 5: uneven arms, a wandering edge) and angle waves (arms early or late)
+  const c = { rad: [1, 2, 3, 4, 5].map((m, i) => [m, [.14, .1, .04, .06, .05][i] * (.6 + .4 * h(80 + i)), h(70 + i) * 6.3]),
+              ang: [1, 2, 3].map((m, i) => [m, [.16, .12, .08][i] * (.6 + .4 * h(60 + i)), h(50 + i) * 6.3]), sx: 1 + (h(90) - .5) * .2 };
   c.sy = 1 / c.sx;
   return (_cuts[n] = c);
 }
-const _sm = t => t * t * (3 - 2 * t);
-// radius with the cut: lobe sizes and positions blend smoothly from one tip to the next
-function radiusHand(a, n, P) {
-  if (!SHAPE_HAND || n < 2) return radius(a, n, P);
-  const c = cutOf(n), A = SHAPE_HAND, f = (a * n) / (2 * Math.PI), i0 = Math.floor(f), t = _sm(f - i0), i1 = i0 + 1;
-  const sz = lerp(c.size[((i0 % n) + n) % n], c.size[((i1 % n) + n) % n], t), sh = lerp(c.shift[((i0 % n) + n) % n], c.shift[((i1 % n) + n) % n], t);
-  const r = radius(a - A * sh * 2 * Math.PI / n, n, P) * (1 + A * (sz - 1));
-  return r * (1 + A * (c.m1.a * Math.sin(a + c.m1.p) + c.m2.a * Math.sin(2 * a + c.m2.p)));
+function handPoint(n, k, a) {
+  const A = SHAPE_HAND;
+  if (!A) return unit(n, k, a);
+  const c = cutOf(n); let w = 0, f = 1;
+  for (const [m, amp, ph] of c.ang) w += amp * Math.sin(m * a + ph);
+  for (const [m, amp, ph] of c.rad) f += A * amp * Math.sin(m * a + ph);
+  const p = unit(n, k, a + A * w);
+  return [p[0] * f * lerp(1, c.sx, A), p[1] * f * lerp(1, c.sy, A)];
 }
 
-/* SVG path centred on (cx,cy), outer radius r, rotation rot (radians, 0 = a tip points up). */
+/* SVG path centred on (cx,cy), outer radius r, rotation rot (radians).
+   n may be fractional for transitions only (the logo melting between feelings): the two neighbours blend.
+   flow (optional): { a, p } makes the outline soft and alive: a slow, low wave along the edge. */
 // ponytail: 360 sampled points, plenty for print-size SVG; raise steps for huge posters
-// flow (optional): { a, p } makes the outline soft and alive: a slow, low wave along the edge (amplitude a, phase p).
-// Without it the shape is exactly the drawing.
 function shapePath(n, k, r = 50, cx = 0, cy = 0, rot = 0, steps = 360, flow = null) {
-  const P = params(k);
+  const n0 = Math.floor(n), f = n - n0, cs = Math.cos(rot), sn = Math.sin(rot);
   let d = '';
   for (let i = 0; i < steps; i++) {
-    const a = (i / steps) * 2 * Math.PI;
-    // fractional n (logo morphing between feelings): blend the two neighbouring counts
-    const n0 = Math.floor(n), f = n - n0;
-    let rr = r * (f ? lerp(radiusHand(a, n0, P), radiusHand(a, n0 + 1, P), f) : radiusHand(a, n, P));
-    if (flow) rr *= 1 + flow.a * (.6 * Math.sin(2 * a + flow.p) + .4 * Math.sin(3 * a - 1.3 * flow.p));
-    // the cut's squash and straight edge, in the shape's own frame (so they turn with it)
-    let lx = rr * Math.sin(a), ly = -rr * Math.cos(a);
-    if (SHAPE_HAND) {
-      const c = cutOf(f ? Math.round(n) : n);
-      lx *= lerp(1, c.sx, SHAPE_HAND); ly *= lerp(1, c.sy, SHAPE_HAND);
-      if (c.flat) ly = Math.min(ly, r * lerp(1.5, c.flat, SHAPE_HAND));
-    }
-    const cs = Math.cos(rot), sn = Math.sin(rot), x = cx + lx * cs - ly * sn, y = cy + lx * sn + ly * cs;
-    d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2);
+    const a = (i / steps) * TAU;
+    let p = handPoint(n0, k, a);
+    if (f) { const q = handPoint(n0 + 1, k, a); p = [lerp(p[0], q[0], f), lerp(p[1], q[1], f)]; }
+    let s = r;
+    if (flow) s *= 1 + flow.a * (.6 * Math.sin(2 * a + flow.p) + .4 * Math.sin(3 * a - 1.3 * flow.p));
+    const lx = p[0] * s, ly = p[1] * s;
+    d += (i ? 'L' : 'M') + (cx + lx * cs - ly * sn).toFixed(2) + ' ' + (cy + lx * sn + ly * cs).toFixed(2);
   }
   return d + 'Z';
 }
 
-if (typeof module !== 'undefined') module.exports = { EMO, shapePath, params, radius, radiusHand, cutOf };
+if (typeof module !== 'undefined') module.exports = { EMO, STAGE_K, STAGES, shapePath, cutOf };
