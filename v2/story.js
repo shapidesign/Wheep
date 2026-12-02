@@ -1,8 +1,9 @@
-/* WHEEP · the wrapped story (web). One day as eleven stories (1080×1350), like a Wrapped:
-   0 intro: the name, "ככה עבר עליך היום", what wheep is, the shape   1 the words you said   2 guess: which feeling led your day?
-   3 the minutes of that feeling: shown and held in   4 the day in three chapters   5 the top five moments (ink)
-   6 your daily portrait: the day's stretches as shapes, packed   7 your type (with people × alone)
-   8 how are your friends?   9 tomorrow: one thing to keep doing   10 the share card (also the picture the share button sends).
+/* WHEEP · the wrapped story (web). One day as fifteen stories (1080×1350), like a Wrapped: one idea per poster, and the
+   big ones told as tease → reveal → punch (after Spotify Wrapped 2026):
+   0 intro   1 the words you said   2 guess: which feeling led your day?   3 the minutes of that feeling: shown and held in
+   4 the day in three chapters   5–6 the moment: the most pressured stretch (tease, then its MPL)   7 your daily portrait
+   8–10 your type (the question; the name and your two shapes; how much stayed in)   11–12 your friends (who; the one to call)
+   13 tomorrow: one thing   14 the share card (also the picture the share button sends).
    One tight grid (6 columns), type sized to fill its measure, one shape layer per poster (shapes have no bands),
    Secolo mixed letter by letter, Greta breathing letter by letter. Timeline in story-core.js; words in copy.js.
    Five feelings, each with its own shape family (shape.js). A shape's stage k is the data: 0 = the plain shape, the feeling
@@ -91,6 +92,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   };
   // MPL (masculinity pressure level, 0–1000) of a stretch of the day: whatever the feeling, holding it in presses it up, showing it brings it down
   const mplOf = (s, j) => Math.round(Math.max(40, Math.min(990, 110 + 800 * (s.k ?? .5) + (h(70 + j) - .5) * 90)));
+  // the most pressured stretch of the day's leading feeling: the one with the highest MPL
+  const hotI = day.segs.reduce((b, s, j) => s.emo === day.emo && (b < 0 || mplOf(s, j) > mplOf(day.segs[b], b)) ? j : b, -1), hot = day.segs[hotI], hotMpl = mplOf(hot, hotI);
   const type = WHEEP_TYPES[typeKey(day)];
   const typePct = 8 + Math.floor(h(9) * 30);
   const friends = typeof makeDay === 'function' && typeof MOCK_NAMES !== 'undefined'
@@ -265,16 +268,6 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         for (let d2 = 0; d2 < 3; d2++) cut(INK, (u, TT) => { const s2 = vis(u); return s2 > .6 ? blobPath(bx + (d2 - 1) * 24, by + bh / 2 - 5 * Math.max(0, Math.sin(TT * 9 - d2 * .8)), 7, sd + d2, TT) : ''; });
       });
     },
-    // breathe: a minute before you answer. A plain round of paper grows and shrinks, 4 s in and 4 s out;
-    // the day's shape breathes on it and loosens toward its plain form
-    breathe: (w, ih, at, sd, k0) => {
-      const cx = w / 2, cy = ih * .5, R2 = Math.min(w * .4, ih * .4), br = u => .5 - .5 * Math.cos(2 * Math.PI * Math.max(0, u - at) / 8);   // 0 out … 1 in
-      cut(P.a, (u, TT) => { const s2 = pop(u, at); return s2 ? blobPath(cx, cy, R2 * s2 * (.72 + .28 * br(u)), sd + 3, TT) : ''; });
-      shape(n, (v, TT) => k0 * (1 - sFlow(sClamp((v - .3) / 4))) , R2 * .5, cx, cy, P.m, { at: at + .2, spin: .04, steps: 140, breath: 0 });
-      // in / out, under it
-      const lab = T(U.breatheIn, cx, ih - 6, 30, { fill: P.w, w: 70, anchor: 'middle', i: 0 });
-      live(u => { const t = ((Math.max(0, u - at) % 8) + 8) % 8; setText(lab, t < 4 ? U.breatheIn : U.breatheOut); });
-    },
   };
   const title = (fg, s) => shrink(breathe(T(s, W - M, TOP + 54, 34, { fill: fg, i: 1 }), 60), MEAS);
 
@@ -284,11 +277,10 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const fg = frame(0, INK, U.dailySummary);
       const nm = T(day.name, W - M, 0, 300, { fill: fg, i: 1 }), f = fit(nm, MEAS, 420); hang(nm, TOP + 48, f);
       breathe(nm, u => 6 + 94 * sFlow(u / 1.6), 10, .2);
+      // under the name, two lines: whose this is, and what it is
       const iy = TOP + 48 + f * .74 + 110;
-      shrink(breathe(T(U.intro, W - M, iy, 76, { fill: fg, i: 2 }), 20), MEAS);
-      // for someone who has never seen it: what wheep is and what this wrapped shows. One line of copy, set as its two sentences.
-      const what = U.what.split(/(?<=\.) /);
-      what.forEach((l, j) => shrink(breathe(T(l, W - M, iy + 74 + j * 52, 40, { fill: fg, i: 3 + j }), 45, 12), MEAS));
+      [U.introLead, U.intro].forEach((l, j) => shrink(breathe(T(l, W - M, iy + j * 92, 76, { fill: fg, i: 2 + j }), 20), MEAS));
+      const what = [0];   // the shape sits one line lower
       // the day's shape under the type, most of it on the poster so its family reads, the rest running off the bottom:
       // plain first, then two stages along its family and back. The trapezoid is half as tall as wide, so it sits higher.
       const top = iy + 100 + what.length * 52, r = Math.min(520, (H - top) / 1.6);
@@ -316,6 +308,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     // 3 · guess: three shapes, no words. The right one turns ink, the others fade, and its colour floods the poster.
     () => {
       const fg = frame(2, INK, U.guessNote), REVEAL = 3.4, cy = TOP + 560, cx = [W * .8, W * .5, W * .2];
+      const note = S.g.lastElementChild;   // the footer: "the answer in a moment", gone once it is in
+      live(u => note.setAttribute('opacity', u > REVEAL ? 0 : 1));
       // the question is the poster: larger than the other scenes' titles
       shrink(breathe(T(U.guess, W - M, TOP + 110, 72, { fill: fg, i: 1 }), 60), MEAS);
       // the frame and title start white on ink; once the colour has flooded in they turn ink
@@ -370,23 +364,23 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         const w = Sx(feel(emo), W - M, 0, 200, { fill: INK, i: 4 + i * 3, seed: i }); hang(w, y + 84, fit(w, MEAS * .62, bh * .62));
       });
     },
-    // 6 · top five moments: the five longest stretches, ranked, on ink; each feeling in its colour
+    // 6a · the moment, tease: one line, and the shape of the most pressured stretch of the day arriving at its stage. No number yet.
     () => {
-      const fg = frame(5, INK, U.top5Note);
-      title(fg, U.top5);
-      const top5 = [...day.segs].sort((a, b) => (b.to - b.from) - (a.to - a.from)).slice(0, 5), y0 = TOP + 100, rh = (BOT - 30 - y0) / 5, longest = top5[0].to - top5[0].from;
-      top5.forEach((s, i) => {
-        const y = y0 + i * rh, E = EMO[s.emo], at = .5 + i * .22;
-        rule(y, fg, 3 + i * 2, M, W - M, 1);
-        Sx(String(i + 1), W - M, y + rh * .82, rh * .95, { fill: fg, i: 3 + i * 2, seed: i });
-        shape(E.n, toK(stg(s.k ?? .5)), rh * .27, X(1) + 10, y + rh / 2, E.c, { at, spin: .02 });   // the stretch's own stage: plain = shown, tense = held in
-        Sx(feel(s.emo), X(1) - rh * .38, y + rh * .52, rh * .42, { fill: E.c, i: 4 + i * 2, seed: i + 2 });
-        breathe(T(`${hh(s.from)} עד ${hh(s.to)} · ${s.with ? U.withPeople : U.alone}`, X(1) - rh * .38, y + rh * .84, 26, { fill: fg, i: 4 + i * 2 }), 50, 12);
-        // the bar is the moment's MPL (0–1000), growing from the left; the figure rides at its end
-        const v = mplOf(s, i), full = X(3.4) - M - 150, bar = add(el('rect', { x: M, y: y + rh * .3, height: rh * .4, width: 0, fill: E.c }));
-        const lab = Sx('0', M, y + rh * .63, rh * .3, { fill: fg, anchor: 'end', seed: i + 4 });
-        live(u => { const g = sOut((u - at) / .9), w = full * v / 1000 * g; bar.setAttribute('width', w); lab.setAttribute('x', M + w + 14); setText(lab, fmt(v * g)); });
-      });
+      const fg = frame(5, INK, null), E = EMO[hot.emo];
+      const q = shrink(breathe(T(U.momentTease, W - M, 0, 96, { fill: fg, i: 1 }), 70, 18, .1), MEAS); hang(q, TOP + 120, +q.getAttribute('font-size'));
+      shape(E.n, toK(stg(hot.k ?? .5)), 330, W / 2, TOP + 640, E.c, { grow: .3, spin: .06, breath: .03, breathPer: 6 });
+    },
+    // 6b · the moment, reveal: its MPL fills the measure (Spotify's "you were / 16 / one line"), then when, what and with whom.
+    //      MPL is defined here, once, in the footer.
+    () => {
+      const E = EMO[hot.emo], fg = frame(6, E.c, U.mplNote);
+      ghost(toK(stg(hot.k ?? .5)), 380, M + 60, BOT - 250, E.c, E.n);
+      const a = breathe(T(U.momentLead, W - M, 0, 90, { fill: fg, i: 1 }), 70); const fa = fit(a, MEAS * .75, 96); hang(a, TOP + 70, fa);
+      const num = Sx(fmt(hotMpl), W - M, 0, 600, { fill: fg, i: 2 }), f = fit(num, MEAS * .8, 560); hang(num, TOP + 70 + fa * .74 + 60, f);
+      countUp(num, hotMpl, .3, 1.8);
+      const uy = TOP + 70 + fa * .74 + 60 + f * .74 + 40;
+      const un = breathe(T(U.momentUnit, W - M, 0, 90, { fill: fg, i: 3 }), 70); hang(un, uy, fit(un, MEAS * .4, 96));
+      shrink(breathe(T(copyFill(U.momentLine, { from: hh(hot.from), to: hh(hot.to), feel: feel(hot.emo), with: hot.with ? U.withPeople : U.alone }), W - M, uy + 190, 48, { fill: fg, i: 4 }), 60), MEAS);
     },
     // 7 · the daily portrait: every stretch of the day becomes its feeling's shape, sized by how long it lasted,
     //     packed into one form. No two days (or people) make the same portrait.
@@ -413,108 +407,92 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         y += 92;
       });
     },
-    // 8 · your type. Three modules, read top to bottom:
-    //     the name and its line (what you are), your two shapes side by side (why: what showed, what was inside, the gap),
-    //     then the four types as a 2×2 table where only yours is filled (where you sit among the others).
+    // 8a · your type, tease: the question alone, and your two shapes (with people, alone) running between shown and held in
     () => {
-      const fg = frame(7, P.m, copyFill(U.typePeers, { pct: typePct, type: type.name })), key = typeKey(day);
+      const fg = frame(8, P.m, null);
+      const q = shrink(breathe(T(U.typeAsk, W - M, 0, 96, { fill: fg, i: 1 }), 70, 18, .1), MEAS); hang(q, TOP + 120, +q.getAttribute('font-size'));
+      const cy = TOP + 640;
+      [[U.withPeople, W - M - MEAS / 4, 0], [U.alone, M + MEAS / 4, 2.2]].forEach(([lab, cx, ph], j) => {
+        shape(n, (v, TT) => osc(TT, 0, 1, 6, ph), 200, cx, cy, INK, { at: .6 + j * .25, spin: .05, dir: j ? -1 : 1 });
+        T(lab, cx, cy + 300, 40, { fill: fg, w: 70, anchor: 'middle', i: 3 + j });
+      });
+    },
+    // 8b · your type, reveal: the name fills the measure, one line, and the two shapes that made it (what showed, what stayed in)
+    () => {
+      const fg = frame(9, P.m, null);
       title(fg, U.type);
-      const nm = Sx(type.name, W - M, 0, 300, { fill: fg, i: 2 }), f = fit(nm, MEAS, 230); hang(nm, TOP + 96, f);
-      const nb = TOP + 96 + f * .74;
-      shrink(breathe(T(type.line, W - M, nb + 64, 40, { fill: fg, i: 3 }), 55), MEAS);
-      // module 2 · the pair: outside (right, read first) and inside, each morphing from soft to what it was
-      const r1 = nb + 112, r2 = r1 + 420, cxR = W - M - MEAS / 4, cxL = M + MEAS / 4, sy = r1 + 215;
+      const nm = Sx(type.name, W - M, 0, 300, { fill: fg, i: 2 }), f = fit(nm, MEAS, 260); hang(nm, TOP + 110, f);
+      const nb = TOP + 110 + f * .74;
+      shrink(breathe(T(type.line, W - M, nb + 76, 48, { fill: fg, i: 3 }), 55), MEAS);
+      const r1 = nb + 140, sy = r1 + (BOT - r1) / 2 - 20;
       rule(r1, fg, 4);
-      add(el('rect', { x: W / 2 - 1, y: r1 + 28, width: 2, height: r2 - r1 - 56, fill: fg }), 4);
-      [[U.withPeople, day.kOut, cxR, .6], [U.alone, day.kIn, cxL, .9]].forEach(([lab, kk, cx, at], j) => {
-        T(lab, cx, r1 + 56, 30, { fill: fg, w: 70, anchor: 'middle', i: 5 + j });
-        shape(n, toK(stg(kk)), 135, cx, sy, INK, { at, spin: .05, dir: j ? -1 : 1 });
-        const kw = Sx(kk >= .5 ? U.heldShort : U.shownShort, cx, r2 - 34, 64, { fill: fg, anchor: 'middle', i: 6 + j, seed: j });
+      [[U.withPeople, day.kOut, W - M - MEAS / 4, .7], [U.alone, day.kIn, M + MEAS / 4, 1]].forEach(([lab, kk, cx, at], j) => {
+        T(lab, cx, r1 + 60, 34, { fill: fg, w: 70, anchor: 'middle', i: 5 + j });
+        shape(n, toK(stg(kk)), Math.min(170, (BOT - r1) * .3), cx, sy, INK, { at, spin: .05, dir: j ? -1 : 1 });
+        const kw = Sx(kk >= .5 ? U.heldShort : U.shownShort, cx, BOT - 30, 72, { fill: fg, anchor: 'middle', i: 6 + j, seed: j });
         live(u => kw.setAttribute('opacity', ease((u - at - 1.2) / .4)));
       });
-      // how much of the feeling stayed in over the whole day, knocked out of the divider
-      add(el('rect', { x: W / 2 - 92, y: sy - 74, width: 184, height: 128, fill: P.m }), 7);
-      T(U.heldPart, W / 2, sy - 34, 24, { fill: fg, w: 70, anchor: 'middle', i: 7 });
-      const gp = Sx('0%', W / 2, sy + 38, 72, { fill: fg, anchor: 'middle', i: 7, seed: 3 });
-      countUp(gp, heldPct, 1.6, 1.2, '%');
-      // module 3 · the four types: rows = with people (held in on top), columns = alone (shown on the right, as Hebrew reads)
-      rule(r2, fg, 8);
-      const rowW = 150, g = { x0: M, x1: W - M - rowW, y0: r2 + 64, y1: BOT - 18 }, cw = (g.x1 - g.x0) / 2, ch = (g.y1 - g.y0) / 2;
-      T(U.aloneShown, g.x1 - cw / 2, r2 + 44, 24, { fill: fg, w: 70, anchor: 'middle', i: 8 });
-      T(U.aloneHeld, g.x0 + cw / 2, r2 + 44, 24, { fill: fg, w: 70, anchor: 'middle', i: 8 });
-      T(U.withPeople, W - M, r2 + 44, 24, { fill: fg, w: 70, i: 8 });   // heads the column of row labels
-      T(U.heldShort, W - M, g.y0 + ch / 2 + 9, 24, { fill: fg, w: 70, i: 8 });
-      T(U.shownShort, W - M, g.y0 + ch * 1.5 + 9, 24, { fill: fg, w: 70, i: 8 });
-      const cells = { hs: [0, 0], hh: [1, 0], ss: [0, 1], sh: [1, 1] }, FILL = 3.1;
-      Object.entries(cells).forEach(([k, [col, row]], j) => {
-        const x = g.x1 - (col + 1) * cw, y = g.y0 + row * ch, mine = k === key;
-        add(el('rect', { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: 'none', stroke: fg, 'stroke-width': 2 }), 9 + j * .5);
-        if (mine) {   // yours fills from the reading side, the one filled thing on the poster
-          const wipe = add(el('rect', { x: x + cw, y, width: 0, height: ch, fill: INK }));
-          live(u => { const v = cw * sOut((u - FILL) / .6); wipe.setAttribute('x', x + cw - v); wipe.setAttribute('width', v); });
-          shape(n, () => stg(dayK), ch * .26, x + ch * .42, y + ch / 2, P.m, { at: FILL + .4, spin: .05 });
-        }
-        const t = T(WHEEP_TYPES[k].name, x + cw - 24, y + ch / 2 + 12, 36, { fill: fg, w: mine ? 90 : 45, i: 9 + j * .5 });
-        if (mine) live(u => t.setAttribute('fill', u > FILL + .25 ? P.m : fg));
-      });
     },
-    // 9 · how are your friends? Their day in one line each: the feeling that led it and how much of it they held in.
-    //     The one who held in the most gets a nudge.
+    // 8c · your type, punch: how much of the feeling stayed in, as one figure; then how many men were the same today
     () => {
-      const fg = frame(8, P.a, U.friendsNote);
+      const fg = frame(10, INK, null);
+      const num = Sx('100%', W - M, 0, 600, { fill: P.m, i: 1 }), f = fit(num, MEAS * .7, 620); hang(num, TOP + 90, f);   // sized for the widest figure
+      countUp(num, heldPct, .3, 1.6, '%');
+      const ny = TOP + 90 + f * .74;
+      shrink(breathe(T(copyFill(U.typeHeld, { feel: feel(day.emo) }), W - M, ny + 110, 76, { fill: fg, i: 2 }), 60), MEAS);
+      shrink(breathe(T(copyFill(U.typePeers, { pct: typePct, type: type.name }), W - M, ny + 190, 40, { fill: fg, i: 3 }), 45, 12), MEAS);
+      const top = ny + 260, r = Math.min(420, (H - top) / 1.4);
+      S.g.insertBefore(shape(n, toK(stg(dayK)), r, W * .62, top + r * 1.05, P.m, { grow: .4, spin: .03, breath: .03, breathPer: 6 }), S.g.children[1]);
+    },
+    // 9a · how are your friends? Their names and the shape of their day, at the stage of what they held in. Nothing else.
+    () => {
+      const fg = frame(11, P.a, null);
       title(fg, U.friends);
       if (!friends.length) return;
-      const y0 = TOP + 90, callH = 230;
-      const rh = (BOT - y0 - callH - 30) / friends.length;
+      const y0 = TOP + 100, rh = (BOT - y0) / friends.length;
       friends.forEach((fr, i) => {
-        const E = EMO[fr.emo], y = y0 + i * rh, at = .4 + i * .2, gap = Math.round(heldOf(fr) * 100);
+        const E = EMO[fr.emo], y = y0 + i * rh, at = .4 + i * .2;
         rule(y, fg, 2 + i, M, W - M, 1);
-        shape(E.n, () => stg(heldOf(fr)), rh * .32, W - M - rh * .32, y + rh / 2, E.c, { at, spin: 0, still: true });   // their daily shape, at the stage of what they held in: it holds
-        Sx(fr.name, W - M - rh * .78, y + rh * .5, rh * .4, { fill: fg, i: 3 + i, seed: i });
-        breathe(T(copyFill(U.friendLine, { feel: feel(fr.emo), gap }), W - M - rh * .78, y + rh * .8, 28, { fill: fg, i: 3 + i }), 45, 12);
-        // how much they held in: a bar
-        const bw = (X(3.5) - M - 80) * gap / 100, bx = X(3.5), bar = add(el('rect', { x: bx, y: y + rh * .42, height: rh * .16, width: 0, fill: E.c }));
-        live(u => { const v = bw * sOut((u - at) / .9); bar.setAttribute('x', bx - v); bar.setAttribute('width', v); });
-        T(gap + '%', M, y + rh * .56, 30, { fill: fg, w: 70, anchor: 'end', i: 3 + i });
+        shape(E.n, toK(stg(heldOf(fr))), rh * .36, M + rh * .45, y + rh / 2, fr === need ? INK : E.c, { at, spin: .04 });
+        const nm = Sx(fr.name, W - M, y + rh * .62, rh * .5, { fill: fg, i: 3 + i, seed: i }); fit(nm, MEAS * .6, rh * .5);
+        T(feel(fr.emo), W - M - nm.getComputedTextLength() - 28, y + rh * .62, 40, { fill: fg, w: 40, i: 3 + i });
       });
-      // the nudge
-      const cy = BOT - callH, E = EMO[need.emo];
-      add(el('rect', { x: M, y: cy, width: MEAS, height: callH - 20, fill: INK }), 9);
-      shape(E.n, () => stg(heldOf(need)), 70, M + 110, cy + (callH - 20) / 2, E.c, { at: 2.6, spin: 0, still: true });
-      const t1 = Sx(copyFill(U.friendCall, { name: need.name }), W - M - 30, cy + 100, 80, { fill: P.w, i: 10, seed: 5 }); fit(t1, MEAS - 260, 90);
-      shrink(breathe(T(copyFill(U.friendWhy, { feel: feel(need.emo), gap: Math.round(heldOf(need) * 100) }), W - M - 30, cy + 160, 30, { fill: P.w, i: 11 }), 50), MEAS - 260);
     },
-    // 10 · tomorrow: three small, practical things, after Flo's daily insights: three cards dealt in, each a little
-    //      cut-paper animation (write it down, talk to a friend, breathe), its name, two lines, and what it takes off the MPL.
-    //      In every one the day's shape eases back toward its plain form: that is what each step does. No names.
+    // 9b · the nudge: the friend who held in the most today, his shape, one line of why, one question
     () => {
-      const fg = frame(9, P.m, U.nextNote), key = typeKey(day), k0 = Math.max(.4, stg(dayK));   // at least stage 3, so the softening shows
-      title(fg, U.next);
-      const hd = Sx(U['next_' + key], W - M, 0, 300, { fill: fg, i: 2 }), f = fit(hd, MEAS, 150); hang(hd, TOP + 96, f);
-      const nb = TOP + 96 + f * .74;
-      shrink(breathe(T(copyFill(U['nextWhy_' + key], { feel: feel(day.emo) }), W - M, nb + 60, 36, { fill: fg, i: 3 }), 55), MEAS);
-      const GAP = 20, cw = (MEAS - 2 * GAP) / 3, y0 = nb + 120, ch = BOT - 24 - y0, ih = Math.min(460, ch * .58);
-      const steps = [['write', 25], ['talk', 20], ['breathe', 15]];
-      steps.forEach(([id, mpl], c) => {
-        const x0 = W - M - (c + 1) * cw - c * GAP, at = .6 + c * .3, sd = 31 + c * 17;
-        const G = el('g'), prev = S.g; S.g.append(G); S.g = G;
-        // the card: dealt from below, turned, lands with a small overshoot, then trembles like paper
-        cut(INK, (u, TT) => paperPath(0, 0, cw, ch, sd, TT, 5));
-        live((u, TT) => {
-          const p = u < at ? 0 : sBack((u - at) / .55), k = 1 - p;
-          G.setAttribute('transform', `translate(${(x0 - 40 * k).toFixed(1)} ${(y0 + 700 * k).toFixed(1)}) rotate(${((c - 1) * 7 * k + (c - 1) * .8).toFixed(2)} ${cw / 2} ${ch / 2})`);
-          G.setAttribute('opacity', u < at ? 0 : 1);
-        });
-        STEP_ART[id](cw, ih, at + .5, sd, k0);
-        // name, two lines, MPL
-        const t = Sx(U['step_' + id], cw - 24, ih + 76, 72, { fill: P.w, seed: c, i: 0 }); fit(t, cw - 48, 72);
-        U['step_' + id + 'Line'].split('|').forEach((l, j) => shrink(breathe(T(l, cw - 24, ih + 130 + j * 38, 28, { fill: P.w, i: 0 }), 50, 10), cw - 48));
-        const m = Sx('0', 24, ch - 30, 52, { fill: P.m, anchor: 'start', seed: c + 3, i: 0 }); m.setAttribute('direction', 'ltr');
-        live(u => setText(m, '−' + Math.round(mpl * sOut((u - at - .9) / .8)) + ' MPL'));   // each step takes the pressure down
-        S.g = prev;
-      });
+      const fg = frame(12, INK, null);
+      if (!need) return;
+      const E = EMO[need.emo];
+      shrink(breathe(T(copyFill(U.friendWhy, { name: need.name, feel: feel(need.emo), gap: Math.round(heldOf(need) * 100) }), W - M, TOP + 110, 48, { fill: fg, i: 1 }), 55), MEAS);
+      const t1 = Sx(copyFill(U.friendCall, { name: need.name }), W - M, 0, 160, { fill: P.w, i: 2, seed: 5 }), f = fit(t1, MEAS, 170); hang(t1, TOP + 170, f);
+      const top = TOP + 170 + f * .74 + 40, r = Math.min(380, (BOT - top) / 2.1);
+      shape(E.n, toK(stg(heldOf(need))), r, W / 2, top + (BOT - top) / 2, E.c, { at: .8, spin: .05, breath: .03, breathPer: 6 });
     },
-    // 10 · the share card: everything on one poster, made to be sent (the share button sends this one)
+    // 10 · tomorrow: one thing, for your type. The headline is the action, one line says how small it is,
+    //      and one cut-paper card shows it being done (talk to someone, or write it down), the day's shape softening as it goes.
+    //      No score: an open book (ss) gets no task, only its shape, plain.
+    () => {
+      const fg = frame(13, P.m, null), key = typeKey(day), k0 = Math.max(.4, stg(dayK));
+      title(fg, U.next);
+      const hd = Sx(U['next_' + key], W - M, 0, 300, { fill: fg, i: 2 }), f = fit(hd, MEAS, 170); hang(hd, TOP + 100, f);
+      const nb = TOP + 100 + f * .74;
+      shrink(breathe(T(copyFill(U['nextWhy_' + key], { feel: feel(day.emo) }), W - M, nb + 70, 44, { fill: fg, i: 3 }), 55), MEAS);
+      const y0 = nb + 130, ch = BOT - 20 - y0, art = { hh: 'talk', hs: 'talk', sh: 'write' }[key];
+      if (!art) { shape(n, () => 0, Math.min(300, ch * .45), W / 2, y0 + ch / 2, INK, { at: .6, spin: .04, breath: .04, breathPer: 6 }); return; }
+      const cw = Math.min(MEAS, ch * 1.25), x0 = (W - cw) / 2, at = .6, sd = 31;
+      const G = el('g'), prev = S.g; S.g.append(G); S.g = G;
+      cut(INK, (u, TT) => paperPath(0, 0, cw, ch, sd, TT, 6));
+      live(u => {   // dealt from below, lands with a small overshoot
+        const p = u < at ? 0 : sBack((u - at) / .55), k = 1 - p;
+        G.setAttribute('transform', `translate(${(x0 - 40 * k).toFixed(1)} ${(y0 + 700 * k).toFixed(1)}) rotate(${(-3 * k - .6).toFixed(2)} ${cw / 2} ${ch / 2})`);
+        G.setAttribute('opacity', u < at ? 0 : 1);
+      });
+      // the art is drawn for a narrow card: draw it at 2× so it fills this one, centred and inside it
+      const A = el('g', { transform: `translate(${(cw * .08).toFixed(1)} ${(ch * .02).toFixed(1)}) scale(2)` }); S.g.append(A); S.g = A;
+      STEP_ART[art](cw * .42, ch * .4, at + .5, sd, k0);
+      S.g = prev;
+    },
+    // 11 · the share card: everything on one poster, made to be sent (the share button sends this one)
     () => {
       const fg = frame(10, P.m, U.shareNote);
       breathe(T(U.shareTitle, W - M, TOP + 54, 34, { fill: fg, i: 1 }), 60);
@@ -561,7 +539,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   let scenes = null, grain, grainPat, shadow, clipEl, clipRect, clipPath, clipCols, lastStep = null;
   const uid = 'w' + Math.random().toString(36).slice(2, 8);
   // the cut INTO story i (0 = the loop back). An iris needs a change of ground to be seen, so it goes where colour meets ink.
-  const TRANS = ['deal', 'iris', 'columns', 'deal', 'push', 'columns', 'deal', 'iris', 'push', 'deal', 'iris'];
+  const TRANS = ['deal', 'iris', 'columns', 'deal', 'push', 'deal', 'iris', 'columns', 'iris', 'push', 'deal', 'iris', 'columns', 'iris', 'deal'];
   const TDUR = { iris: .95, columns: .85, deal: .8, push: .75 };
   const inOut = x => x < .5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2;            // quint in-out: moving between positions
   const outQ = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 5);                   // quint out: arriving
