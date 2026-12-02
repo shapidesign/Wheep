@@ -71,11 +71,14 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   const hh = x => String(Math.floor(x)).padStart(2, '0') + ':' + String(Math.round(x % 1 * 60)).padStart(2, '0');
   const fmt = v => Math.round(v).toLocaleString('he-IL');
   const feel = k => (COPY.feelings || {})[k] || EMO[k].he;
+  const FEM = { joy: 1, shame: 1, fear: 1 };   // שמחה, בושה, חרדה are feminine: the verbs agree (נשארה)
   const el = (tag, a = {}, txt) => { const x = document.createElementNS(SNS, tag); for (const k in a) x.setAttribute(k, a[k]); if (txt != null) x.textContent = txt; return x; };
 
   // ——— what the day says (all from the same seed, so a rescan gives the same story) ———
   const h = j => sHash(day.seed || 1, j);
-  const mins = Math.round(day.segs.reduce((a, s) => a + (s.emo === day.emo ? s.to - s.from : 0), 0) * 60);
+  // a stretch is led by a feeling, not filled by it: the sensor reads the feeling in 12–22% of the stretch's minutes,
+  // so a day led by anger comes to an hour or two of anger, not ten
+  const mins = Math.round(day.segs.reduce((a, s) => a + (s.emo === day.emo ? s.to - s.from : 0), 0) * 60 * (.12 + h(12) * .1));
   const dayK = heldOf(day), heldMin = Math.round(mins * dayK), heldPct = Math.round(dayK * 100);
   const stg = k => Math.round(ck(k) * 5) / 5;   // the nearest of the six drawn stages: data marks sit on a stage, so the family reads
   // a shape that arrives as its plain form and travels along its family to stage k, then keeps a small sway around it
@@ -89,6 +92,22 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     const t = {}; day.segs.forEach(s => t[s.emo] = (t[s.emo] || 0) + overlap(s, a, b));
     const emo = Object.entries(t).sort((x, y) => y[1] - x[1])[0][0];
     return { emo, k: day.segs.reduce((q, s) => q + (s.emo === emo ? overlap(s, a, b) * (s.k ?? .5) : 0), 0) / t[emo] };
+  };
+  // the three chapters, each with a different feeling (the day should not read as one feeling three times): the leading
+  // feeling goes to the chapter where it held the biggest share; every other chapter gets the feeling that held the most of it
+  // among those not taken yet (one that was there, if any was)
+  const chapters = parts => {
+    const time = (e, a, b) => day.segs.reduce((q, s) => q + (s.emo === e ? overlap(s, a, b) : 0), 0);
+    const kOf = (e, a, b) => { const t = time(e, a, b); return t ? day.segs.reduce((q, s) => q + (s.emo === e ? overlap(s, a, b) * (s.k ?? .5) : 0), 0) / t : .5; };
+    const out = [], used = new Set([day.emo]);
+    const lead = parts.reduce((bi, p, i) => time(day.emo, p[1], p[2]) / (p[2] - p[1]) > time(day.emo, parts[bi][1], parts[bi][2]) / (parts[bi][2] - parts[bi][1]) ? i : bi, 0);
+    out[lead] = { emo: day.emo, k: kOf(day.emo, parts[lead][1], parts[lead][2]) };
+    parts.forEach(([, a, b], i) => {
+      if (i === lead) return;
+      const emo = Object.keys(EMO).filter(e => !used.has(e)).sort((x, y) => time(y, a, b) - time(x, a, b))[0];
+      used.add(emo); out[i] = { emo, k: kOf(emo, a, b) };
+    });
+    return out;
   };
   // MPL (masculinity pressure level, 0–1000) of a stretch of the day: whatever the feeling, holding it in presses it up, showing it brings it down
   const mplOf = (s, j) => Math.round(Math.max(40, Math.min(990, 110 + 800 * (s.k ?? .5) + (h(70 + j) - .5) * 90)));
@@ -309,28 +328,36 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     () => {
       const fg = frame(2, INK, U.guessNote), REVEAL = 3.4, cy = TOP + 560, cx = [W * .8, W * .5, W * .2];
       const note = S.g.lastElementChild;   // the footer: "the answer in a moment", gone once it is in
-      live(u => note.setAttribute('opacity', u > REVEAL ? 0 : 1));
+      live(u => note.setAttribute('opacity', (1 - sFlow((u - REVEAL) / .4)).toFixed(3)));
       // the question is the poster: larger than the other scenes' titles
       shrink(breathe(T(U.guess, W - M, TOP + 110, 72, { fill: fg, i: 1 }), 60), MEAS);
       // the frame and title start white on ink; once the colour has flooded in they turn ink
+      // The reveal, in one continuous move: the right shape settles to its plain form (.5 s), then its colour grows out of it
+      // and floods the poster (1.6 s, growing by a constant ratio per frame, so it never jumps), while the shape itself
+      // darkens to ink and the type crossfades from white to ink as the colour reaches it
+      const settle = u => sFlow((u - REVEAL) / .5), grow = u => sFlow((u - REVEAL - .35) / 1.6);
+      const toInk = u => mixHex(P.w, INK, sClamp((grow(u) - .35) / .35));
       const chrome = [...S.g.querySelectorAll(`[fill="${P.w}"]`)];
-      live(u => { const c = u > REVEAL + 1 ? INK : P.w; chrome.forEach(x => x.setAttribute('fill', c)); });
+      live(u => { const c = toInk(u); chrome.forEach(x => x.setAttribute('fill', c)); });
       const pool = GUESS_KEYS.filter(x => x !== day.emo), a = pool[Math.floor(h(1) * pool.length)];
       let b = pool[Math.floor(h(2) * pool.length)]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length];
       const order = [a, day.emo, b], right = Math.floor(h(3) * 3); [order[1], order[right]] = [order[right], order[1]];
       // the flood: the answer's plain shape (k 0: no valleys; its narrowest reach is .47 of its radius, the trapezoid),
       // big enough to cover every corner, so ink text never ends up on an ink gap
       const flood = el('path', { fill: P.m }); S.g.insertBefore(flood, S.g.children[1]);
-      live(u => { const g = sFlow((u - REVEAL - .4) / 1.4); flood.setAttribute('d', g > 0 ? shapePath(n, 0, 60 + g * 2700, cx[right], cy, u * .2) : ''); });
+      const at = .4 + right * .18;   // the right shape's own clock, so the flood starts at its size and its turn
+      live(u => { const g = grow(u); flood.setAttribute('d', g > 0 ? shapePath(n, 0, 146 * Math.pow(23, g), cx[right], cy, .12 * Math.sin((u - at) * .9) + g * .5) : ''); });
       order.forEach((emo, i) => {
         const E = EMO[emo], ok = emo === day.emo;
-        const sh = shape(E.n, u => osc(u, 0, 1, 5.6), 150, cx[i], cy, E.c, { at: .4 + i * .18 });   // each starts plain and runs its six stages
-        live(u => { sh.setAttribute('fill', ok && u > REVEAL ? INK : E.c); sh.setAttribute('opacity', !ok && u > REVEAL ? .2 : 1); });
+        // each starts plain and runs its six stages; at the reveal the right one eases back to plain, the others fade
+        const sh = shape(E.n, (v, TT) => osc(TT, 0, 1, 5.6) * (ok ? 1 - settle(v + .4 + i * .18) : 1), 150, cx[i], cy, E.c, { at: .4 + i * .18 });
+        const fade = u => 1 - .8 * sFlow((u - REVEAL) / .5);
+        live(u => { sh.setAttribute('fill', ok ? mixHex(E.c, INK, sClamp((grow(u) - .15) / .4)) : E.c); sh.setAttribute('opacity', ok ? 1 : fade(u)); });
         const lab = Sx(feel(emo), cx[i], cy + 250, 80, { fill: fg, anchor: 'middle', i: 3 + i, seed: i }); fit(lab, W * .28, 80);
-        live(u => { lab.setAttribute('fill', u > REVEAL + 1 ? INK : fg); lab.setAttribute('opacity', u > REVEAL && !ok ? .2 : 1); });
+        live(u => { lab.setAttribute('fill', toInk(u)); lab.setAttribute('opacity', ok ? 1 : fade(u)); });
       });
       const ans = Sx(feel(day.emo), W - M, BOT - 50, 260, { fill: INK, seed: 4 }); fit(ans, MEAS, 300);
-      live(u => ans.setAttribute('opacity', ease((u - REVEAL - 1.2) / .6)));
+      live(u => ans.setAttribute('opacity', ease((u - REVEAL - 1.5) / .6)));
     },
     // 4 · the minutes: how long the feeling held you, and what you did with it. One shape per 10 minutes:
     //     first the minutes you showed (the plain shape), then the ones you held in (the tense one, stage 5: stage 6 is too thin this small)
@@ -352,10 +379,11 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     // 5 · three chapters: morning, afternoon, evening as bands in the feeling that held each one
     () => {
       const fg = frame(4, INK, U.chaptersNote), parts = [[U.morning, 7, 12], [U.noon, 12, 17], [U.evening, 17, 23.5]];
+      const chs = chapters(parts);
       title(fg, U.chapters);
       const y0 = TOP + 90, bh = (BOT - y0) / 3;
       parts.forEach(([name, a, b], i) => {
-        const { emo, k } = chapter(a, b), E = EMO[emo], y = y0 + i * bh, id = `c${i}${Math.random().toString(36).slice(2, 7)}`;
+        const { emo, k } = chs[i], E = EMO[emo], y = y0 + i * bh, id = `c${i}${Math.random().toString(36).slice(2, 7)}`;
         const band = add(el('rect', { x: 0, y, width: W, height: bh, fill: E.c }));
         live(u => { const v = W * sOut((u - .3 - i * .35) / .7); band.setAttribute('x', W - v); band.setAttribute('width', v); });
         const clip = el('clipPath', { id }); clip.append(el('rect', { x: -B, y, width: W + 2 * B, height: bh })); S.g.append(clip);
@@ -367,7 +395,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     // 6a · the moment, tease: one line, and the shape of the most pressured stretch of the day arriving at its stage. No number yet.
     () => {
       const fg = frame(5, INK, null), E = EMO[hot.emo];
-      const q = shrink(breathe(T(U.momentTease, W - M, 0, 96, { fill: fg, i: 1 }), 70, 18, .1), MEAS); hang(q, TOP + 120, +q.getAttribute('font-size'));
+      const q = shrink(breathe(T(U['momentTease_' + day.emo] || U.momentTease, W - M, 0, 96, { fill: fg, i: 1 }), 70, 18, .1), MEAS); hang(q, TOP + 120, +q.getAttribute('font-size'));
       shape(E.n, toK(stg(hot.k ?? .5)), 330, W / 2, TOP + 640, E.c, { grow: .3, spin: .06, breath: .03, breathPer: 6 });
     },
     // 6b · the moment, reveal: its MPL fills the measure (Spotify's "you were / 16 / one line"), then when, what and with whom.
@@ -380,14 +408,15 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       countUp(num, hotMpl, .3, 1.8);
       const uy = TOP + 70 + fa * .74 + 60 + f * .74 + 40;
       const un = breathe(T(U.momentUnit, W - M, 0, 90, { fill: fg, i: 3 }), 70); hang(un, uy, fit(un, MEAS * .4, 96));
-      shrink(breathe(T(copyFill(U.momentLine, { from: hh(hot.from), to: hh(hot.to), feel: feel(hot.emo), with: hot.with ? U.withPeople : U.alone }), W - M, uy + 190, 48, { fill: fg, i: 4 }), 60), MEAS);
+      shrink(breathe(T(copyFill(U.momentLine, { from: hh(hot.from), to: hh(hot.to), feel: feel(hot.emo) }), W - M, uy + 190, 48, { fill: fg, i: 4 }), 60), MEAS);
     },
     // 7 · the daily portrait: every stretch of the day becomes its feeling's shape, sized by how long it lasted,
     //     packed into one form. No two days (or people) make the same portrait.
     () => {
       const fg = frame(6, INK, U.portraitNote);
       title(fg, U.portrait);
-      const C = { x: W / 2, y: TOP + 520 }, R = 440, segs = [...day.segs].sort((a, b) => (b.to - b.from) - (a.to - a.from));
+      const y0 = TOP + 100, y1 = BOT - 3 * 92 - 36, R = Math.min(MEAS / 2, (y1 - y0) / 2) * .94;   // between the title and the three rows: nothing covers it
+      const C = { x: W / 2, y: (y0 + y1) / 2 }, segs = [...day.segs].sort((a, b) => (b.to - b.from) - (a.to - a.from));
       const pack = mPack(day.seed || 1, R, segs.length + 8).sort((a, b) => b.r - a.r);
       pack.forEach((c, j) => {
         const s = segs[j % segs.length], E = EMO[s.emo], k0 = stg(s.k ?? .5), extra = j >= segs.length;   // its stage is the stretch's own: shown or held in
@@ -439,7 +468,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const num = Sx('100%', W - M, 0, 600, { fill: P.m, i: 1 }), f = fit(num, MEAS * .7, 620); hang(num, TOP + 90, f);   // sized for the widest figure
       countUp(num, heldPct, .3, 1.6, '%');
       const ny = TOP + 90 + f * .74;
-      shrink(breathe(T(copyFill(U.typeHeld, { feel: feel(day.emo) }), W - M, ny + 110, 76, { fill: fg, i: 2 }), 60), MEAS);
+      shrink(breathe(T(copyFill(FEM[day.emo] ? U.typeHeldF : U.typeHeld, { feel: feel(day.emo) }), W - M, ny + 110, 76, { fill: fg, i: 2 }), 60), MEAS);
       shrink(breathe(T(copyFill(U.typePeers, { pct: typePct, type: type.name }), W - M, ny + 190, 40, { fill: fg, i: 3 }), 45, 12), MEAS);
       const top = ny + 260, r = Math.min(420, (H - top) / 1.4);
       S.g.insertBefore(shape(n, toK(stg(dayK)), r, W * .62, top + r * 1.05, P.m, { grow: .4, spin: .03, breath: .03, breathPer: 6 }), S.g.children[1]);
@@ -453,7 +482,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       friends.forEach((fr, i) => {
         const E = EMO[fr.emo], y = y0 + i * rh, at = .4 + i * .2;
         rule(y, fg, 2 + i, M, W - M, 1);
-        shape(E.n, toK(stg(heldOf(fr))), rh * .36, M + rh * .45, y + rh / 2, fr === need ? INK : E.c, { at, spin: .04 });
+        shape(E.n, toK(stg(heldOf(fr))), rh * .36, M + rh * .45, y + rh / 2, E.c, { at, spin: .04 });
         const nm = Sx(fr.name, W - M, y + rh * .62, rh * .5, { fill: fg, i: 3 + i, seed: i }); fit(nm, MEAS * .6, rh * .5);
         T(feel(fr.emo), W - M - nm.getComputedTextLength() - 28, y + rh * .62, 40, { fill: fg, w: 40, i: 3 + i });
       });
