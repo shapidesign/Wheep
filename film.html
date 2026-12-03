@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WHEEP · סרט הדגמה</title>
-<!-- Demo film: drives the real WHEEP app (index.html) in an iframe, beside lines from the manifesto.
+<!-- Demo film: drives the real WHEEP app (app.html) in an iframe, beside lines from the manifesto.
      Built for 1920×1080 recording; scales to any window. ?pace=1.4 slows everything. Space restarts. -->
 <style>
 @font-face { font-family: Leon; src: url(fonts/Leon-ProductThin.otf); font-weight: 200; }
@@ -115,7 +115,7 @@ body { font-family: Leon, system-ui, sans-serif; color: var(--ink); -webkit-font
     await wait(500, id);
   };
   const scrollTo = async (id, sel, block = 'center') => { el(sel).scrollIntoView({ block, behavior: 'smooth' }); await wait(900, id); };
-  const load = (hash) => new Promise((ok) => { frame.onload = () => D().fonts.ready.then(ok); frame.src = `index.html?pace=${2 * PACE}&r=${run}${hash}`; });
+  const load = (hash) => new Promise((ok) => { frame.onload = () => D().fonts.ready.then(ok); frame.src = `app.html?pace=${2 * PACE}&r=${run}${hash}`; });
   const reveal = async (id, card) => { for (const p of card.querySelectorAll('p')) { p.classList.remove('is-wait'); await wait(read(p.textContent) * .8, id); } };
 
   const film = async () => {

@@ -1,4 +1,4 @@
-/* WHEEP · the page switch between the app and the daily summary (index.html ↔ v2/wrapped.html). Not .switch: the app uses that for toggles. */
+/* WHEEP · the page switch between the app and the daily summary (app.html ↔ v2/wrapped.html). Not .switch: the app uses that for toggles. */
 .page-switch {
   position: fixed; z-index: 50; top: max(20px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left));   /* the corner: the app's phone owns the centre */
   display: flex; gap: 4px; padding: 4px;
