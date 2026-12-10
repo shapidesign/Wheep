@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const { EMO, STAGE_K, shapePath } = require('../shape.js');
 const NAMES = { fear: 'anxiety', joy: 'joy', cry: 'sadness', shame: 'shame', anger: 'anger' };
-// joy: the clover · sadness: the hollow triangle · anxiety: the M · anger: the saw · shame: the 8
+// joy: the clover · sadness: the hollow triangle · anxiety: the banana · anger: the saw · shame: the 8
 const STAGE = { joy: 3, cry: 4, fear: 4, anger: 3, shame: 4 };
 const INK = '#16130F', PANEL = '#24211C', S = 1024;
 let n = 0;

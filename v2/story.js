@@ -1,4 +1,5 @@
-/* WHEEP · the wrapped story (web). One day as fifteen stories (1080×1350), like a Wrapped: one idea per poster, and the
+/* WHEEP · the wrapped story (web) · 9:16 edit (critique 09-12, point 4): 1080×1920, one ink ground for every poster, the shape always in its feeling's colour, type always in the one foreground colour.
+   One day as fifteen stories, like a Wrapped: one idea per poster, and the
    big ones told as tease → reveal → punch (after Spotify Wrapped 2026):
    0 intro   1 the words you said   2 guess: which feeling led your day?   3 the minutes of that feeling: shown and held in
    4 the day in three chapters   5–6 the moment: the most pressured stretch (tease, then its MPL)   7 your daily portrait
@@ -10,7 +11,11 @@
    was shown; 1 = its extreme, the feeling was held in. Every stretch of the day has its own k (gen.js), and the MPL follows it.
    Needs shape.js, motion.js, days.js (palette, SECOLO), copy.js, story-core.js; gen.js for the friends. */
 
-const SW = 1080, SH = 1350, SNS = 'http://www.w3.org/2000/svg';
+const SW = 1080, SH = 1920, SNS = 'http://www.w3.org/2000/svg';
+// the wheep wordmark, outlined (Greta Serif), copied from ביקורת-09-12/לוגו/wheep-wordmark.svg; baseline at y 0, viewBox -5 -703 3039 910
+// the W badge, the user's drawing (Figma wheep-shapes, node 137-31), copied from ביקורת-09-12/1-סיכה-ניטרלית-ו-e-badge/w-badge.svg
+const W_BADGE = { w: 637.322, h: 487.591, d: 'M97.5641 459.674C49.6783 435.524 1.79247 69.9777 0.00549128 9.58593C-0.151802 4.27011 3.0812 -0.996713 8.27167 0.161638C50.4214 9.56816 107.087 266.774 155.891 292.622C210.94 321.778 319.222 17.1602 407.088 208.597C445.195 291.622 478.912 311.783 501.466 309.782C524.019 307.781 549.415 259.86 580.466 165.782C623.372 35.7819 600.466 29.7819 624.966 29.7819C649.466 29.7819 641.953 266.782 561.85 427.664C476.56 598.964 407.771 350.724 333.984 329.634C252.98 306.48 203.388 513.043 97.5641 459.674Z' };
+const WORDMARK_D = 'M53 -384 -5 -409V-459H281V-410L216 -384L289 -123H295L392 -459H501L600 -123H605L687 -373L627 -409V-459H850V-410L792 -381L641 0H504L417 -264H412L329 0H192ZM854.0 -49 920.0 -75V-605H845.0V-657L1007.0 -703H1072.0V-77L1130.0 -50V0H854.0ZM1165.0 -49 1229.0 -76V-249Q1229.0 -310 1203.5 -337.0Q1178.0 -364 1131.0 -364Q1112.0 -364 1089.5 -360.0Q1067.0 -356 1040.0 -348L1045.0 -380Q1094.0 -425 1141.5 -446.5Q1189.0 -468 1243.0 -468Q1305.0 -468 1343.5 -426.5Q1382.0 -385 1382.0 -297V-75L1441.0 -50V0H1165.0ZM1466.0 -217Q1466.0 -295 1502.0 -352.0Q1538.0 -409 1597.0 -438.5Q1656.0 -468 1724.0 -468Q1827.0 -468 1887.0 -404.5Q1947.0 -341 1947.0 -223H1574.0V-276L1783.0 -289Q1782.0 -343 1764.0 -371.5Q1746.0 -400 1712.0 -400Q1682.0 -400 1663.5 -379.5Q1645.0 -359 1637.0 -324.5Q1629.0 -290 1629.0 -247Q1629.0 -198 1647.0 -161.5Q1665.0 -125 1698.5 -105.0Q1732.0 -85 1779.0 -85Q1812.0 -85 1848.5 -92.5Q1885.0 -100 1917.0 -114L1935.0 -90Q1904.0 -51 1837.5 -21.5Q1771.0 8 1704.0 8Q1595.0 8 1530.5 -49.5Q1466.0 -107 1466.0 -217ZM1987.0 -217Q1987.0 -295 2023.0 -352.0Q2059.0 -409 2118.0 -438.5Q2177.0 -468 2245.0 -468Q2348.0 -468 2408.0 -404.5Q2468.0 -341 2468.0 -223H2095.0V-276L2304.0 -289Q2303.0 -343 2285.0 -371.5Q2267.0 -400 2233.0 -400Q2203.0 -400 2184.5 -379.5Q2166.0 -359 2158.0 -324.5Q2150.0 -290 2150.0 -247Q2150.0 -198 2168.0 -161.5Q2186.0 -125 2219.5 -105.0Q2253.0 -85 2300.0 -85Q2333.0 -85 2369.5 -92.5Q2406.0 -100 2438.0 -114L2456.0 -90Q2425.0 -51 2358.5 -21.5Q2292.0 8 2225.0 8Q2116.0 8 2051.5 -49.5Q1987.0 -107 1987.0 -217ZM2482.0 158 2553.0 129V-371H2478.0V-423L2640.0 -468H2680.0L2705.0 -392V-69Q2712.0 -68 2719.5 -67.5Q2727.0 -67 2734.0 -67Q2801.0 -67 2835.0 -110.0Q2869.0 -153 2869.0 -231Q2869.0 -307 2832.0 -344.0Q2795.0 -381 2738.0 -381Q2723.0 -381 2708.5 -378.5Q2694.0 -376 2679.0 -371V-406Q2711.0 -435 2754.5 -451.5Q2798.0 -468 2839.0 -468Q2930.0 -468 2982.0 -413.0Q3034.0 -358 3034.0 -247Q3034.0 -168 2994.0 -110.0Q2954.0 -52 2890.5 -22.0Q2827.0 8 2756.0 8Q2737.0 8 2705.0 6V129L2768.0 157V207H2482.0Z';
 const LAYOUT = {};   // kept for old callers
 // the five feelings a guess can offer
 const GUESS_KEYS = Object.keys(EMO);
@@ -18,10 +23,10 @@ const GUESS_KEYS = Object.keys(EMO);
 // four types on two axes: what you did with the feeling when you were with people (first letter) and when you were alone (second):
 // s = you showed it, h = you held it in
 const WHEEP_TYPES = {
-  ss: { name: 'ספר פתוח', line: 'הראית את זה ליד אנשים, וגם לבד.' },
-  sh: { name: 'צריך קהל', line: 'ליד אנשים זה יצא. כשנשארת לבד, החזקת.' },
-  hs: { name: 'מים שקטים', line: 'ליד אנשים לא ראו כלום. לבד, זה יצא.' },
-  hh: { name: 'סיר לחץ', line: 'החזקת ליד אנשים, והחזקת גם לבד.' },
+  ss: { name: 'ספר פתוח', line: 'הצלחת להתבטא ליד אנשים, וגם לבד.' },
+  sh: { name: 'צריך קהל', line: 'ליד אנשים הצלחת להתבטא. כשנשארת לבד, לא.' },
+  hs: { name: 'מים שקטים', line: 'ליד אנשים לא הצלחת להתבטא. לבד, כן.' },
+  hh: { name: 'סיר לחץ', line: 'לא הצלחת להתבטא ליד אנשים, וגם לא לבד.' },
 };
 // paper grain: one 256×256 tile of grey noise, made once per page and shared by every story
 let GRAIN_URL = null;
@@ -60,6 +65,10 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   const TOP = M + 52, BOT = H - M - 44, NSC = SCENES.length - 1;
   const B = opts.bleed ? 3000 : 0;
   const CUT = .4, IN = .65, STAG = .05, INK = '#16130F';
+  // ponytail: one ground for the whole story, ink (chosen 09-12 over white); every old `ground` argument is ignored.
+  // Colour lives only in the shapes and data; type is always white.
+  const BG = INK, FG = '#FFFFFF', PANEL = '#24211C';
+  const dim = (c, t = .55) => mixHex(c, BG, t);   // a feeling colour pushed back toward the ground (secondary data)
   const GRAIN_SCALE = .25;   // the paper tile at a quarter size: it stays a fine grain on a 50" screen
   const FPS = 15;   // a little under full motion, like Vox explainers: the eases stay smooth, the frames step
   const TRACK = -.02;   // Secolo tracking, in em
@@ -121,7 +130,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
 
   svg.setAttribute('viewBox', `0 0 ${SW} ${SH}`);
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `${day.name}, ${day.day} ${day.date}. ${feel(day.emo)}: ${mins} דקות, ${heldPct}% מהן בפנים. ${words} מילים. ${type.name}.`);
+  svg.setAttribute('aria-label', `${day.name}, ${day.day} ${day.date}. ${feel(day.emo)}: ${mins} דקות, ב־${heldPct}% מהן לא הצלחת להתבטא. ${words} מילים. ${type.name}.`);
   svg.textContent = '';
   if (opts.bleed) svg.style.overflow = 'visible';
 
@@ -129,8 +138,13 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   let S;
   const live = f => S.dyn.push(f);
   const add = (node, i) => { S.g.append(node); if (i != null) { node.dataset.i = i; S.ins.push(node); } return node; };
-  const T = (txt, x, y, size, o = {}) => add(el('text', { x, y, 'font-size': size, direction: 'rtl', 'text-anchor': o.anchor || 'start',
-    fill: o.fill, 'font-family': o.font || 'Greta, GretaHL', style: `font-variation-settings:'wght' ${o.w ?? 40}` }, txt), o.i ?? 0);
+  // 09-12: no Greta stands still. Every Greta line breathes letter by letter (breathe(), below) unless o.still; Secolo (o.font) snaps instead.
+  const T = (txt, x, y, size, o = {}) => {
+    const t = add(el('text', { x, y, 'font-size': size, direction: 'rtl', 'text-anchor': o.anchor || 'start',
+      fill: o.fill, 'font-family': o.font || 'Greta, GretaHL', style: `font-variation-settings:'wght' ${o.w ?? 40}` }, txt), o.i ?? 0);
+    if (!o.font && !o.still && txt) breathe(t, o.w ?? 40, Math.min(22, 8 + size / 6));   // small type moves less, so it stays readable
+    return t;
+  };
   // Secolo: every letter on its own cut (19–22), jumping on the beat; tracked TRACK. setText() swaps letters for count-ups.
   const Sx = (txt, x, y, size, o = {}) => {
     const t = T('', x, y, size, { ...o, font: SECOLO[0] }), seed = o.seed ?? 0;
@@ -157,10 +171,12 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   const hang = (t, top, f) => t.setAttribute('y', (top + f * .74).toFixed(1));
   let seedN = 0;
   const breathe = (t, base, amp = 22, reveal) => {
+    if (t._br) { Object.assign(t._br, { base, amp, reveal }); return t; }   // already breathing (T does it by default): retune
+    const br = t._br = { base, amp, reveal };
     const chars = [...t.textContent]; t.textContent = '';
     const seed = 1.37 * seedN++, L = chars.map(ch => { const s = el('tspan', {}, ch); t.append(s); return { s, fv: '', o: '' }; }), st = Math.min(.08, 1.6 / Math.max(1, L.length));
     live((u, TT) => {
-      const b = typeof base === 'function' ? base(u) : base;
+      const { base, amp, reveal } = br, b = typeof base === 'function' ? base(u) : base;
       L.forEach((l, i) => {
         const a = sLetter(TT, i, b, amp, seed), fv = `'wght' ${a[0].toFixed(1)}, 'wdth' ${a[1].toFixed(1)}, 'OPTI' ${a[2].toFixed(1)}`;   // tenths: whole steps made big type jump
         if (fv !== l.fv) { l.fv = fv; l.s.style.fontVariationSettings = fv; }
@@ -171,7 +187,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   };
   const rule = (y, c, i = 0, x1 = M, x2 = W - M, hgt = 2) => add(el('rect', { x: x1, y, width: x2 - x1, height: hgt, fill: c }), i);
   // a shape: no bands, just the form. It morphs (kf), sways, breathes; o.at pops it in (overshoot), otherwise it grows in.
-  // It sways (± o.spin radians) instead of turning all the way round: the trapezoid, the M and the 8 only read upright.
+  // It sways (± o.spin radians) instead of turning all the way round: the trapezoid, the cashew and the 8 only read upright.
   const shape = (nn, kf, r, cx, cy, fill, o = {}) => {
     const q = add(el('path', { fill })); q._id = Math.random() * 97;
     live((u, TT) => {
@@ -193,8 +209,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   };
   const countUp = (t, to, at, dur, suf = '') => live(u => setText(t, fmt(to * sOut((u - at) / dur)) + suf));
   const frame = (s, ground, label) => {
-    const fg = ground === INK ? P.w : INK;
-    add(el('rect', { x: -B, y: -B, width: W + 2 * B, height: H + 2 * B, fill: ground }));
+    const fg = FG;
+    add(el('rect', { x: -B, y: -B, width: W + 2 * B, height: H + 2 * B, fill: BG }));
     for (let i = 0; i < NSC; i++) {
       const w = (MEAS - (NSC - 1) * 6) / NSC, x = W - M - (i + 1) * w - i * 6, a = SCENES[i], b = SCENES[i + 1];
       add(el('rect', { x, y: M - 24, width: w, height: 4, fill: fg, opacity: .25 }));
@@ -203,8 +219,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     }
     shrink(T(day.name, W - M, M + 30, 26, { fill: fg, w: 80 }), X(2) - X(4));
     T(`${day.day} · ${day.date}`, X(2), M + 30, 26, { fill: fg, w: 30 });
-    shape(n, u => osc(u, 0, .6, 4.8), 13, M + 13, M + 21, fg, { grow: 1, steps: 100 });   // up to stage 4: the extremes are too thin at this size
-    T('wheep', M + 34, M + 30, 28, { fill: fg, w: 90, anchor: 'start' }).setAttribute('direction', 'ltr');
+    // the logo: the outlined wordmark master (ביקורת-09-12/לוגו/wheep-wordmark.svg), alone, top left, no shape mark. 1000 units = 28 px, on the baseline.
+    add(el('path', { d: WORDMARK_D, fill: fg, transform: `translate(${M + 5 * .028} ${M + 30}) scale(.028)` }));
     rule(M + 52, fg); rule(BOT, fg);
     if (label) shrink(T(label, W - M, H - M - 6, 26, { fill: fg, w: 30 }), MEAS);
     return fg;
@@ -288,7 +304,19 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       });
     },
   };
-  const title = (fg, s) => shrink(breathe(T(s, W - M, TOP + 54, 34, { fill: fg, i: 1 }), 60), MEAS);
+  const TSZ = 84, TTOP = TOP + 64;
+  const title = (fg, s) => {
+    const t = T(s, W - M, 0, TSZ, { fill: fg, i: 1, still: 1 }), len = x => { t.textContent = x; t.style.fontVariationSettings = "'wght' 100"; return t.getComputedTextLength(); };
+    let lines = s.split('\n');   // a title may set its own break
+    if (lines.length < 2 && len(s) > MEAS) {   // two lines, split where the longer one is shortest
+      const w = s.split(' '); let best = null;
+      for (let k = 1; k < w.length; k++) { const a = w.slice(0, k).join(' '), b = w.slice(k).join(' '), m = Math.max(len(a), len(b)); if (!best || m < best[0]) best = [m, a, b]; }
+      lines = [best[1], best[2]];
+    }
+    t.textContent = lines[0]; hang(t, TTOP, TSZ); breathe(t, 70, 18, .1);
+    if (lines[1]) { const t2 = T(lines[1], W - M, 0, TSZ, { fill: fg, i: 1, still: 1 }); t2.setAttribute('y', (+t.getAttribute('y') + TSZ * 1.08).toFixed(1)); breathe(t2, 70, 18, .1); }
+    return TTOP + TSZ * (.74 + (lines.length - 1) * 1.08) + 44;
+  };
 
   const POSTERS = [
     // 1 · intro: the name fills the measure and writes in from hairline; the shape blooms off the bottom
@@ -299,25 +327,36 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       // under the name, two lines: whose this is, and what it is
       const iy = TOP + 48 + f * .74 + 110;
       [U.introLead, U.intro].forEach((l, j) => shrink(breathe(T(l, W - M, iy + j * 92, 76, { fill: fg, i: 2 + j }), 20), MEAS));
-      const what = [0];   // the shape sits one line lower
-      // the day's shape under the type, most of it on the poster so its family reads, the rest running off the bottom:
-      // plain first, then two stages along its family and back. The trapezoid is half as tall as wide, so it sits higher.
-      const top = iy + 100 + what.length * 52, r = Math.min(520, (H - top) / 1.6);
-      S.g.insertBefore(shape(n, u => osc(u, 0, .4, 5), r, W * .4, top + r * (n === 5 ? .6 : 1.04), P.w, { grow: .4, spin: .03 }), S.g.children[1]);
+      // 09-12: the opening shape is the W badge (the user's own drawing), in white, centred in the room under the type.
+      // It grows in, sways and breathes a little, and boils like every shape; it never morphs (it is the brand, not a feeling).
+      const top = iy + 120, Ww = MEAS * .9, sc = Ww / W_BADGE.w, cx = W / 2, cy = (top + BOT) / 2, id = Math.random() * 97;
+      const wb = add(el('path', { d: W_BADGE.d, fill: P.w }), 4);
+      // 09-12, the cut into the next poster: in the last 1.4 s the W flies at the camera, growing around a point on its own
+      // middle stroke, so the screen fills white from inside the letter; a white wash makes sure no corner is left. Then the
+      // words poster opens out of the day's feeling (TRANS[1] = iris), ink on white.
+      const end = SCENES[1] - SCENES[0], fly = u => sFlow((u - (end - 1.4)) / 1.25), FX = 333, FY = 250;   // FX, FY: inside the middle stroke (between its top edge, ~170, and its foot, 330), in W units
+      const wash = el('rect', { x: -B, y: -B, width: W + 2 * B, height: H + 2 * B, fill: P.w, opacity: 0 }); S.g.append(wash);
+      live((u, TT) => {
+        const j = sHash(Math.round(TT * FPS), id) - .5, f = fly(u), z = Math.pow(60, f);
+        const s2 = sc * (.6 + .4 * sFlow(u / 1.1)) * (1 + .02 * Math.sin(2 * Math.PI * TT / 3.2) + j * .004) * z;
+        const px = sLerp(W_BADGE.w / 2, FX, sClamp(f * 4)), py = sLerp(W_BADGE.h / 2, FY, sClamp(f * 4));   // the pivot moves onto the stroke first
+        const tx = sLerp(cx, W / 2, f), ty = sLerp(cy, H / 2, f);
+        wb.setAttribute('transform', `translate(${(tx + j).toFixed(2)} ${(ty - j * .6).toFixed(2)}) rotate(${((2.5 * Math.sin(TT * .6) + j * .3) * (1 - f)).toFixed(2)}) scale(${s2.toFixed(4)}) translate(${-px} ${-py})`);
+        wash.setAttribute('opacity', sClamp((f - .75) / .2).toFixed(3));
+      });
     },
     // 2 · the words: the count fills the measure, then the day as hours of talk
     () => {
       const fg = frame(1, P.m, U.wordsNote);
-      ghost((u, TT) => osc(TT, day.kOut, day.kIn, 7), 340, 60, TOP + 330, P.m);
-      const a = breathe(T(U.wordsLead, W - M, 0, 90, { fill: fg, i: 1 }), 70); const fa = fit(a, MEAS * .6, 96); hang(a, TOP + 70, fa);
-      const num = Sx(fmt(words), W - M, 0, 600, { fill: fg, i: 2 }), f = fit(num, MEAS, 520); hang(num, TOP + 70 + fa * .74 + 60, f);
+      const tb = title(fg, U.wordsLead);
+      const num = Sx(fmt(words), W - M, 0, 600, { fill: fg, i: 2 }), f = fit(num, MEAS, 520); hang(num, tb + 10, f);
       countUp(num, words, .3, 2);
-      const unitY = TOP + 70 + fa * .74 + 60 + f * .74 + 40;
+      const unitY = tb + 10 + f * .74 + 40;
       const un = breathe(T(U.wordsUnit, W - M, 0, 90, { fill: fg, i: 3 }), 70); hang(un, unitY, fit(un, MEAS * .4, 96));
       // words per hour, 07–23: bars over the full measure, the loudest hour in ink
       const y1 = BOT - 70, y0 = unitY + 170, bw = MEAS / 17, top = Math.max(...wordsAt);
       wordsAt.forEach((v, i) => {
-        const x = W - M - (i + 1) * bw, hgt = (y1 - y0) * v / top, r = add(el('rect', { x: x + 4, width: bw - 8, fill: i === peak ? INK : mixHex(P.m, INK, .3) }));
+        const x = W - M - (i + 1) * bw, hgt = (y1 - y0) * v / top, r = add(el('rect', { x: x + 4, width: bw - 8, fill: i === peak ? P.m : dim(P.m) }));
         live(u => { const g = hgt * sOut((u - 1 - i * .05) / .7); r.setAttribute('y', y1 - g); r.setAttribute('height', g); });
       });
       rule(y1, fg, 4);
@@ -326,38 +365,32 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     },
     // 3 · guess: three shapes, no words. The right one turns ink, the others fade, and its colour floods the poster.
     () => {
-      const fg = frame(2, INK, U.guessNote), REVEAL = 3.4, cy = TOP + 560, cx = [W * .8, W * .5, W * .2];
+      const fg = frame(2, INK, U.guessNote), REVEAL = 3.4, cy = H * .48, cx = [W * .8, W * .5, W * .2];
       const note = S.g.lastElementChild;   // the footer: "the answer in a moment", gone once it is in
       live(u => note.setAttribute('opacity', (1 - sFlow((u - REVEAL) / .4)).toFixed(3)));
       // the question is the poster: larger than the other scenes' titles
-      shrink(breathe(T(U.guess, W - M, TOP + 110, 72, { fill: fg, i: 1 }), 60), MEAS);
-      // the frame and title start white on ink; once the colour has flooded in they turn ink
-      // The reveal, in one continuous move: the right shape settles to its plain form (.5 s), then its colour grows out of it
-      // and floods the poster (1.6 s, growing by a constant ratio per frame, so it never jumps), while the shape itself
-      // darkens to ink and the type crossfades from white to ink as the colour reaches it
-      const settle = u => sFlow((u - REVEAL) / .5), grow = u => sFlow((u - REVEAL - .35) / 1.6);
-      const toInk = u => mixHex(P.w, INK, sClamp((grow(u) - .35) / .35));
-      const chrome = [...S.g.querySelectorAll(`[fill="${P.w}"]`)];
-      live(u => { const c = toInk(u); chrome.forEach(x => x.setAttribute('fill', c)); });
+      title(fg, U.guess);
+      // 9:16 edit: no flood (no colour ground). The right shape settles to its plain form and stays in its colour; the others fade.
+      const settle = u => sFlow((u - REVEAL) / .5);
       const pool = GUESS_KEYS.filter(x => x !== day.emo), a = pool[Math.floor(h(1) * pool.length)];
       let b = pool[Math.floor(h(2) * pool.length)]; if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length];
       const order = [a, day.emo, b], right = Math.floor(h(3) * 3); [order[1], order[right]] = [order[right], order[1]];
-      // the flood: the answer's plain shape (k 0: no valleys; its narrowest reach is .47 of its radius, the trapezoid),
-      // big enough to cover every corner, so ink text never ends up on an ink gap
-      const flood = el('path', { fill: P.m }); S.g.insertBefore(flood, S.g.children[1]);
-      const at = .4 + right * .18;   // the right shape's own clock, so the flood starts at its size and its turn
-      live(u => { const g = grow(u); flood.setAttribute('d', g > 0 ? shapePath(n, 0, 146 * Math.pow(23, g), cx[right], cy, .12 * Math.sin((u - at) * .9) + g * .5) : ''); });
       order.forEach((emo, i) => {
         const E = EMO[emo], ok = emo === day.emo;
         // each starts plain and runs its six stages; at the reveal the right one eases back to plain, the others fade
         const sh = shape(E.n, (v, TT) => osc(TT, 0, 1, 5.6) * (ok ? 1 - settle(v + .4 + i * .18) : 1), 150, cx[i], cy, E.c, { at: .4 + i * .18 });
         const fade = u => 1 - .8 * sFlow((u - REVEAL) / .5);
-        live(u => { sh.setAttribute('fill', ok ? mixHex(E.c, INK, sClamp((grow(u) - .15) / .4)) : E.c); sh.setAttribute('opacity', ok ? 1 : fade(u)); });
+        live(u => sh.setAttribute('opacity', ok ? 1 : fade(u)));
         const lab = Sx(feel(emo), cx[i], cy + 250, 80, { fill: fg, anchor: 'middle', i: 3 + i, seed: i }); fit(lab, W * .28, 80);
-        live(u => { lab.setAttribute('fill', toInk(u)); lab.setAttribute('opacity', ok ? 1 : fade(u)); });
+        live(u => lab.setAttribute('opacity', ok ? 1 : fade(u)));
       });
-      const ans = Sx(feel(day.emo), W - M, BOT - 50, 260, { fill: INK, seed: 4 }); fit(ans, MEAS, 300);
+      const ans = Sx(feel(day.emo), W - M, BOT - 50, 260, { fill: fg, seed: 4 }); fit(ans, MEAS, 300);
       live(u => ans.setAttribute('opacity', ease((u - REVEAL - 1.5) / .6)));
+      // 09-12, the transition: as the scene ends, the day's feeling floods the screen out of its own shape, in its colour,
+      // over everything; the next poster then opens out of it (TRANS[3] = iris). Colour as a moment between posters, never a ground.
+      const flood = el('path', { fill: P.m }); S.g.append(flood);
+      const end = SCENES[3] - SCENES[2], at = .4 + right * .18;
+      live(u => { const g = sFlow((u - (end - 1.5)) / 1.3); flood.setAttribute('d', g > 0 ? shapePath(n, 0, 150 * Math.pow(26, g), cx[right], cy, .12 * Math.sin((u - at) * .9) + g * .5) : ''); });
     },
     // 4 · the minutes: how long the feeling held you, and what you did with it. One shape per 10 minutes:
     //     first the minutes you showed (the plain shape), then the ones you held in (the tense one, stage 5: stage 6 is too thin this small)
@@ -371,51 +404,61 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       shrink(breathe(T(copyFill(U.minutesSplit, { shown: fmt(mins - heldMin), held: fmt(heldMin) }), W - M, sy, 40, { fill: fg, i: 3 }), 60), MEAS);
       const n10 = Math.max(1, Math.round(mins / 10)), nShown = Math.round(n10 * (1 - dayK)), y0 = sy + 40, ah = BOT - 24 - y0;
       // the fewest columns (so the biggest marks) whose rows still fit the height left; the measure is always full
-      let cols = 6; while (cols < 14 && Math.ceil(n10 / cols) * (MEAS / cols) * (n === 5 ? .7 : 1) > ah) cols++;   // the trapezoid is half as tall as wide: its rows sit closer
+      let cols = Math.min(6, Math.max(2, Math.ceil(Math.sqrt(n10)))); while (cols < 14 && Math.ceil(n10 / cols) * (MEAS / cols) * (n === 5 ? .7 : 1) > ah) cols++;   // the trapezoid is half as tall as wide: its rows sit closer
       const cw = MEAS / cols, ch = Math.min(cw * (n === 5 ? .7 : 1), ah / Math.ceil(n10 / cols)), rr = Math.min(cw, ch * (n === 5 ? 1.5 : 1)) * .44;
       for (let b = 0; b < n10; b++)
-        mark(n, b < nShown ? 0 : .8, rr, W - M - (b % cols + .5) * cw, y0 + (Math.floor(b / cols) + .5) * ch, INK, .5 + 2 * b / n10);
+        mark(n, b < nShown ? 0 : .8, rr, W - M - (b % cols + .5) * cw, y0 + (Math.floor(b / cols) + .5) * ch, P.m, .5 + 2 * b / n10);
     },
     // 5 · three chapters: morning, afternoon, evening as bands in the feeling that held each one
     () => {
       const fg = frame(4, INK, U.chaptersNote), parts = [[U.morning, 7, 12], [U.noon, 12, 17], [U.evening, 17, 23.5]];
       const chs = chapters(parts);
-      title(fg, U.chapters);
-      const y0 = TOP + 90, bh = (BOT - y0) / 3;
+      const y0 = title(fg, U.chapters) - 10, bh = (BOT - y0) / 3;
       parts.forEach(([name, a, b], i) => {
         const { emo, k } = chs[i], E = EMO[emo], y = y0 + i * bh, id = `c${i}${Math.random().toString(36).slice(2, 7)}`;
-        const band = add(el('rect', { x: 0, y, width: W, height: bh, fill: E.c }));
-        live(u => { const v = W * sOut((u - .3 - i * .35) / .7); band.setAttribute('x', W - v); band.setAttribute('width', v); });
+        if (i) rule(y, fg, 2 + i * 3, M, W - M, 1);   // 9:16 edit: chapters split by a hairline, not by colour bands
         const clip = el('clipPath', { id }); clip.append(el('rect', { x: -B, y, width: W + 2 * B, height: bh })); S.g.append(clip);
-        shape(E.n, toK(stg(k)), bh * .42, M + 170 + i * 70, y + bh * .52, INK, { at: .7 + i * .35, spin: .03 }).setAttribute('clip-path', `url(#${id})`);   // whole inside its band, so the family reads
-        breathe(T(`${name} · ${hh(a)} עד ${hh(b)} · ${k >= .5 ? U.held : U.shown}`, W - M, y + 54, 30, { fill: INK, i: 3 + i * 3 }), 70);
-        const w = Sx(feel(emo), W - M, 0, 200, { fill: INK, i: 4 + i * 3, seed: i }); hang(w, y + 84, fit(w, MEAS * .62, bh * .62));
+        shape(E.n, toK(stg(k)), bh * .42, M + 170 + i * 70, y + bh * .52, E.c, { at: .7 + i * .35, spin: .03 }).setAttribute('clip-path', `url(#${id})`);   // whole inside its band, so the family reads
+        breathe(T(`${name} · ${hh(a)} עד ${hh(b)} · ${k >= .5 ? U.held : U.shown}`, W - M, y + 54, 30, { fill: fg, i: 3 + i * 3 }), 70);
+        const w = Sx(feel(emo), W - M, 0, 200, { fill: fg, i: 4 + i * 3, seed: i }); hang(w, y + 84, fit(w, MEAS * .62, bh * .62));
       });
     },
     // 6a · the moment, tease: one line, and the shape of the most pressured stretch of the day arriving at its stage. No number yet.
     () => {
       const fg = frame(5, INK, null), E = EMO[hot.emo];
-      const q = shrink(breathe(T(U['momentTease_' + day.emo] || U.momentTease, W - M, 0, 96, { fill: fg, i: 1 }), 70, 18, .1), MEAS); hang(q, TOP + 120, +q.getAttribute('font-size'));
-      shape(E.n, toK(stg(hot.k ?? .5)), 330, W / 2, TOP + 640, E.c, { grow: .3, spin: .06, breath: .03, breathPer: 6 });
+      const tb = title(fg, U['momentTease_' + day.emo] || U.momentTease);
+      shape(E.n, toK(stg(hot.k ?? .5)), 400, W / 2, (tb + BOT) / 2, E.c, { grow: .3, spin: .06, breath: .03, breathPer: 6 });
     },
     // 6b · the moment, reveal: its MPL fills the measure (Spotify's "you were / 16 / one line"), then when, what and with whom.
     //      MPL is defined here, once, in the footer.
     () => {
       const E = EMO[hot.emo], fg = frame(6, E.c, U.mplNote);
-      ghost(toK(stg(hot.k ?? .5)), 380, M + 60, BOT - 250, E.c, E.n);
-      const a = breathe(T(U.momentLead, W - M, 0, 90, { fill: fg, i: 1 }), 70); const fa = fit(a, MEAS * .75, 96); hang(a, TOP + 70, fa);
-      const num = Sx(fmt(hotMpl), W - M, 0, 600, { fill: fg, i: 2 }), f = fit(num, MEAS * .8, 560); hang(num, TOP + 70 + fa * .74 + 60, f);
+      const tb = title(fg, U.momentLead);
+      const num = Sx(fmt(hotMpl), W - M, 0, 600, { fill: fg, i: 2 }), f = fit(num, MEAS * .8, 560); hang(num, tb + 10, f);
       countUp(num, hotMpl, .3, 1.8);
-      const uy = TOP + 70 + fa * .74 + 60 + f * .74 + 40;
+      const uy = tb + 10 + f * .74 + 40;
       const un = breathe(T(U.momentUnit, W - M, 0, 90, { fill: fg, i: 3 }), 70); hang(un, uy, fit(un, MEAS * .4, 96));
       shrink(breathe(T(copyFill(U.momentLine, { from: hh(hot.from), to: hh(hot.to), feel: feel(hot.emo) }), W - M, uy + 190, 48, { fill: fg, i: 4 }), 60), MEAS);
+      const st = uy + 250, sr = Math.min(360, (BOT - st) / 2.3);   // 9:16 edit: the shape gets the room under the text, in its colour
+      shape(E.n, toK(stg(hot.k ?? .5)), sr, W / 2, st + (BOT - st) / 2, E.c, { at: .6, spin: .05, breath: .03, breathPer: 6 });
+    },
+    // 6c · 10-12, a good moment: after the hardest moment, the best one. When, what it felt like (Secolo, like every feeling),
+    //      what happened, and joy's shape in its plain form: shown, not held.
+    () => {
+      const fg = frame(7, INK, null), g = day.good || GOOD[Math.abs(Math.round(hotMpl + day.segs.length)) % GOOD.length], J = EMO.joy;
+      const tb = title(fg, U.goodTitle);
+      hang(T(g[0], W - M, 0, 34, { fill: fg, w: 70, i: 2 }), tb, 34);
+      const w = Sx(g[1], W - M, 0, 260, { fill: fg, i: 3 }), f = fit(w, MEAS, 260); hang(w, tb + 56, f);
+      const ly = tb + 56 + f * .74 + 84, ls = g[2].split('\n');
+      ls.forEach((s, j) => shrink(T(s, W - M, ly + j * 64, 48, { fill: fg, i: 4 + j }), MEAS));
+      const st = ly + (ls.length - 1) * 64 + 60, sr = Math.min(340, (BOT - st) / 2.3);
+      shape(J.n, toK(0), sr, W / 2, st + (BOT - st) / 2, J.c, { at: .5, grow: .3, spin: .05, breath: .04, breathPer: 4 });
     },
     // 7 · the daily portrait: every stretch of the day becomes its feeling's shape, sized by how long it lasted,
     //     packed into one form. No two days (or people) make the same portrait.
     () => {
       const fg = frame(6, INK, U.portraitNote);
-      title(fg, U.portrait);
-      const y0 = TOP + 100, y1 = BOT - 3 * 92 - 36, R = Math.min(MEAS / 2, (y1 - y0) / 2) * .94;   // between the title and the three rows: nothing covers it
+      const y0 = title(fg, U.portrait), y1 = BOT - 3 * 92 - 36, R = Math.min(MEAS / 2, (y1 - y0) / 2) * .94;   // between the title and the three rows: nothing covers it
       const C = { x: W / 2, y: (y0 + y1) / 2 }, segs = [...day.segs].sort((a, b) => (b.to - b.from) - (a.to - a.from));
       const pack = mPack(day.seed || 1, R, segs.length + 8).sort((a, b) => b.r - a.r);
       pack.forEach((c, j) => {
@@ -425,13 +468,13 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         const per = 11 + h(60 + j) * 7, ph = h(90 + j) * 6.3;
         shape(E.n, (v, TT) => .3 + .4 * k0 + .55 * Math.sin(TT * 2 * Math.PI / per + ph),   // the whole family, leaning toward its own stage
           c.r * (extra ? .8 : 1.02), C.x + c.x, C.y + c.y,
-          extra ? mixHex(E.c, INK, .55) : E.c, { at: .4 + j * .09, spin: (j % 2 ? -1 : 1) * (.05 + h(80 + j) * .06), ph: j, breath: .03, breathPer: 7, drift: Math.min(10, c.r * .1), calm: true });
+          extra ? dim(E.c) : E.c, { at: .4 + j * .09, spin: (j % 2 ? -1 : 1) * (.05 + h(80 + j) * .06), ph: j, breath: .03, breathPer: 7, drift: Math.min(10, c.r * .1), calm: true });
       });
       let y = BOT - 3 * 92;
       day.shares.slice(0, 3).forEach((s, i) => {
         const E = EMO[s.emo];
         rule(y, fg, 8 + i, M, W - M, 1);
-        Sx(feel(s.emo), W - M, y + 74, 72, { fill: E.c, i: 8 + i, seed: i });
+        Sx(feel(s.emo), W - M, y + 74, 72, { fill: fg, i: 8 + i, seed: i });
         countUp(Sx('0%', M, y + 74, 72, { fill: fg, anchor: 'end', i: 8 + i, seed: i + 3 }), s.pct, 1.4 + i * .2, 1, '%');
         y += 92;
       });
@@ -439,53 +482,57 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     // 8a · your type, tease: the question alone, and your two shapes (with people, alone) running between shown and held in
     () => {
       const fg = frame(8, P.m, null);
-      const q = shrink(breathe(T(U.typeAsk, W - M, 0, 96, { fill: fg, i: 1 }), 70, 18, .1), MEAS); hang(q, TOP + 120, +q.getAttribute('font-size'));
-      const cy = TOP + 640;
+      title(fg, U.typeAsk);
+      const cy = H * .52;
       [[U.withPeople, W - M - MEAS / 4, 0], [U.alone, M + MEAS / 4, 2.2]].forEach(([lab, cx, ph], j) => {
-        shape(n, (v, TT) => osc(TT, 0, 1, 6, ph), 200, cx, cy, INK, { at: .6 + j * .25, spin: .05, dir: j ? -1 : 1 });
+        shape(n, (v, TT) => osc(TT, 0, 1, 6, ph), 210, cx, cy, P.m, { at: .6 + j * .25, spin: .05, dir: j ? -1 : 1 });
         T(lab, cx, cy + 300, 40, { fill: fg, w: 70, anchor: 'middle', i: 3 + j });
       });
     },
     // 8b · your type, reveal: the name fills the measure, one line, and the two shapes that made it (what showed, what stayed in)
     () => {
       const fg = frame(9, P.m, null);
-      title(fg, U.type);
-      const nm = Sx(type.name, W - M, 0, 300, { fill: fg, i: 2 }), f = fit(nm, MEAS, 260); hang(nm, TOP + 110, f);
-      const nb = TOP + 110 + f * .74;
+      const tb = title(fg, U.type);
+      const nm = Sx(type.name, W - M, 0, 300, { fill: fg, i: 2 }), f = fit(nm, MEAS, 260); hang(nm, tb + 10, f);
+      const nb = tb + 10 + f * .74;
       shrink(breathe(T(type.line, W - M, nb + 76, 48, { fill: fg, i: 3 }), 55), MEAS);
-      const r1 = nb + 140, sy = r1 + (BOT - r1) / 2 - 20;
+      const r1 = nb + 140, sy = r1 + (BOT - r1) / 2 - 60, sr = Math.min(240, (BOT - r1) * .3);   // the shape and its word, centred as one group
       rule(r1, fg, 4);
       [[U.withPeople, day.kOut, W - M - MEAS / 4, .7], [U.alone, day.kIn, M + MEAS / 4, 1]].forEach(([lab, kk, cx, at], j) => {
         T(lab, cx, r1 + 60, 34, { fill: fg, w: 70, anchor: 'middle', i: 5 + j });
-        shape(n, toK(stg(kk)), Math.min(170, (BOT - r1) * .3), cx, sy, INK, { at, spin: .05, dir: j ? -1 : 1 });
-        const kw = Sx(kk >= .5 ? U.heldShort : U.shownShort, cx, BOT - 30, 72, { fill: fg, anchor: 'middle', i: 6 + j, seed: j });
+        shape(n, toK(stg(kk)), sr, cx, sy, P.m, { at, spin: .05, dir: j ? -1 : 1 });
+        const kw = T(kk >= .5 ? U.heldShort : U.shownShort, cx, sy + sr * 1.15 + 70, 46, { fill: fg, w: 70, anchor: 'middle', i: 6 + j });
+        shrink(kw, MEAS / 2 - 40);   // 09-12: Greta, close to the shape; the scale words fit their half
         live(u => kw.setAttribute('opacity', ease((u - at - 1.2) / .4)));
       });
     },
     // 8c · your type, punch: how much of the feeling stayed in, as one figure; then how many men were the same today
     () => {
       const fg = frame(10, INK, null);
-      const num = Sx('100%', W - M, 0, 600, { fill: P.m, i: 1 }), f = fit(num, MEAS * .7, 620); hang(num, TOP + 90, f);   // sized for the widest figure
+      const num = Sx('100%', W - M, 0, 600, { fill: fg, i: 1 }), f = fit(num, MEAS * .7, 620); hang(num, TOP + 90, f);   // sized for the widest figure
       countUp(num, heldPct, .3, 1.6, '%');
       const ny = TOP + 90 + f * .74;
       shrink(breathe(T(copyFill(FEM[day.emo] ? U.typeHeldF : U.typeHeld, { feel: feel(day.emo) }), W - M, ny + 110, 76, { fill: fg, i: 2 }), 60), MEAS);
       shrink(breathe(T(copyFill(U.typePeers, { pct: typePct, type: type.name }), W - M, ny + 190, 40, { fill: fg, i: 3 }), 45, 12), MEAS);
       const top = ny + 260, r = Math.min(420, (H - top) / 1.4);
-      S.g.insertBefore(shape(n, toK(stg(dayK)), r, W * .62, top + r * 1.05, P.m, { grow: .4, spin: .03, breath: .03, breathPer: 6 }), S.g.children[1]);
+      S.g.insertBefore(shape(n, toK(stg(dayK)), r, W / 2, top + r * 1.05, P.m, { grow: .4, spin: .03, breath: .03, breathPer: 6 }), S.g.children[1]);
     },
     // 9a · how are your friends? Their names and the shape of their day, at the stage of what they held in. Nothing else.
     () => {
       const fg = frame(11, P.a, null);
-      title(fg, U.friends);
+      const y0 = title(fg, U.friends);
       if (!friends.length) return;
-      const y0 = TOP + 100, rh = (BOT - y0) / friends.length;
+      const rh = (BOT - y0) / friends.length, feels = [];
       friends.forEach((fr, i) => {
         const E = EMO[fr.emo], y = y0 + i * rh, at = .4 + i * .2;
         rule(y, fg, 2 + i, M, W - M, 1);
         shape(E.n, toK(stg(heldOf(fr))), rh * .36, M + rh * .45, y + rh / 2, E.c, { at, spin: .04 });
         const nm = Sx(fr.name, W - M, y + rh * .62, rh * .5, { fill: fg, i: 3 + i, seed: i }); fit(nm, MEAS * .6, rh * .5);
-        T(feel(fr.emo), W - M - nm.getComputedTextLength() - 28, y + rh * .62, 40, { fill: fg, w: 40, i: 3 + i });
+        feels.push([T(feel(fr.emo), 0, y + rh * .62, 40, { fill: fg, w: 40, i: 3 + i }), nm]);
       });
+      // 09-12: one column for every feeling word, after the widest name (measured at its widest Secolo cut), so they line up
+      const nw = Math.max(...feels.map(([, nm]) => Math.max(...SECOLO.map(c => { nm._L.forEach(s => s.setAttribute('font-family', c)); return nm.getComputedTextLength(); }))));
+      feels.forEach(([t]) => t.setAttribute('x', W - M - nw - 36));
     },
     // 9b · the nudge: the friend who held in the most today, his shape, one line of why, one question
     () => {
@@ -493,7 +540,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       if (!need) return;
       const E = EMO[need.emo];
       shrink(breathe(T(copyFill(U.friendWhy, { name: need.name, feel: feel(need.emo), gap: Math.round(heldOf(need) * 100) }), W - M, TOP + 110, 48, { fill: fg, i: 1 }), 55), MEAS);
-      const t1 = Sx(copyFill(U.friendCall, { name: need.name }), W - M, 0, 160, { fill: P.w, i: 2, seed: 5 }), f = fit(t1, MEAS, 170); hang(t1, TOP + 170, f);
+      const t1 = Sx(copyFill(U.friendCall, { name: need.name }), W - M, 0, 160, { fill: fg, i: 2, seed: 5 }), f = fit(t1, MEAS, 170); hang(t1, TOP + 170, f);
       const top = TOP + 170 + f * .74 + 40, r = Math.min(380, (BOT - top) / 2.1);
       shape(E.n, toK(stg(heldOf(need))), r, W / 2, top + (BOT - top) / 2, E.c, { at: .8, spin: .05, breath: .03, breathPer: 6 });
     },
@@ -502,15 +549,15 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     //      No score: an open book (ss) gets no task, only its shape, plain.
     () => {
       const fg = frame(13, P.m, null), key = typeKey(day), k0 = Math.max(.4, stg(dayK));
-      title(fg, U.next);
-      const hd = Sx(U['next_' + key], W - M, 0, 300, { fill: fg, i: 2 }), f = fit(hd, MEAS, 170); hang(hd, TOP + 100, f);
-      const nb = TOP + 100 + f * .74;
+      const tb = title(fg, U.next);
+      const hd = Sx(copyFill(U['next_' + key], { feel: feel(day.emo) }), W - M, 0, 300, { fill: fg, i: 2 }), f = fit(hd, MEAS, 170); hang(hd, tb + 10, f);
+      const nb = tb + 10 + f * .74;
       shrink(breathe(T(copyFill(U['nextWhy_' + key], { feel: feel(day.emo) }), W - M, nb + 70, 44, { fill: fg, i: 3 }), 55), MEAS);
-      const y0 = nb + 130, ch = BOT - 20 - y0, art = { hh: 'talk', hs: 'talk', sh: 'write' }[key];
-      if (!art) { shape(n, () => 0, Math.min(300, ch * .45), W / 2, y0 + ch / 2, INK, { at: .6, spin: .04, breath: .04, breathPer: 6 }); return; }
+      const y00 = nb + 130, ch = Math.min(BOT - 20 - y00, MEAS * .95), y0 = y00 + (BOT - 20 - y00 - ch) / 2, art = { hh: 'talk', hs: 'talk', sh: 'write' }[key];
+      if (!art) { shape(n, () => 0, Math.min(300, ch * .45), W / 2, y0 + ch / 2, P.m, { at: .6, spin: .04, breath: .04, breathPer: 6 }); return; }
       const cw = Math.min(MEAS, ch * 1.25), x0 = (W - cw) / 2, at = .6, sd = 31;
       const G = el('g'), prev = S.g; S.g.append(G); S.g = G;
-      cut(INK, (u, TT) => paperPath(0, 0, cw, ch, sd, TT, 6));
+      cut(PANEL, (u, TT) => paperPath(0, 0, cw, ch, sd, TT, 6));
       live(u => {   // dealt from below, lands with a small overshoot
         const p = u < at ? 0 : sBack((u - at) / .55), k = 1 - p;
         G.setAttribute('transform', `translate(${(x0 - 40 * k).toFixed(1)} ${(y0 + 700 * k).toFixed(1)}) rotate(${(-3 * k - .6).toFixed(2)} ${cw / 2} ${ch / 2})`);
@@ -524,12 +571,12 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     // 11 · the share card: everything on one poster, made to be sent (the share button sends this one)
     () => {
       const fg = frame(10, P.m, U.shareNote);
-      breathe(T(U.shareTitle, W - M, TOP + 54, 34, { fill: fg, i: 1 }), 60);
-      const nm = T(day.name, W - M, 0, 300, { fill: fg, i: 2 }), f = fit(nm, MEAS, 300); hang(nm, TOP + 86, f); breathe(nm, 95, 10);
+      const tb = title(fg, U.shareTitle);
+      const nm = T(day.name, W - M, 0, 300, { fill: fg, i: 2 }), f = fit(nm, MEAS, 300); hang(nm, tb, f); breathe(nm, 95, 10);
       // the shape and the type, side by side
-      const r1 = TOP + 86 + f * .74 + 40, hb = 360;
+      const r1 = tb + f * .74 + 40, hb = 360;
       rule(r1, fg, 3);
-      shape(n, toK(stg(dayK)), hb * .44, M + hb * .5, r1 + hb / 2 + 6, INK, { grow: .5 });   // the day's shape, at the stage of what was held in
+      shape(n, toK(stg(dayK)), hb * .44, M + hb * .5, r1 + hb / 2 + 6, P.m, { grow: .5 });   // the day's shape, at the stage of what was held in
       T(U.typeLabel, W - M, r1 + 56, 28, { fill: fg, w: 70, i: 4 });
       const tn = Sx(type.name, W - M, r1 + 170, 130, { fill: fg, i: 4, seed: 2 }); fit(tn, MEAS - hb - 20, 140);
       T(U.ledLabel, W - M, r1 + 236, 28, { fill: fg, w: 70, i: 5 });
@@ -549,7 +596,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       let x = W - M; const by = r3 + 36, bhgt = BOT - by - 90;
       day.shares.forEach((s, i) => {
         const w = MEAS * s.pct / 100;
-        add(el('rect', { x: x - w, y: by, width: Math.max(0, w - 3), height: bhgt, fill: i ? EMO[s.emo].c : INK }), 11);
+        add(el('rect', { x: x - w, y: by, width: Math.max(0, w - 3), height: bhgt, fill: EMO[s.emo].c }), 11);
         if (i < 3) shrink(T(`${feel(s.emo)} ${s.pct}%`, x - 6, by + bhgt + 40, 28, { fill: fg, w: i ? 50 : 90, i: 12 }), Math.max(60, w - 10));
         x -= w;
       });
@@ -568,7 +615,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   let scenes = null, grain, grainPat, shadow, clipEl, clipRect, clipPath, clipCols, lastStep = null;
   const uid = 'w' + Math.random().toString(36).slice(2, 8);
   // the cut INTO story i (0 = the loop back). An iris needs a change of ground to be seen, so it goes where colour meets ink.
-  const TRANS = ['deal', 'iris', 'columns', 'deal', 'push', 'deal', 'iris', 'columns', 'iris', 'push', 'deal', 'iris', 'columns', 'iris', 'deal'];
+  const TRANS = ['deal', 'iris', 'columns', 'iris', 'push', 'deal', 'iris', 'push', 'columns', 'iris', 'push', 'deal', 'iris', 'columns', 'iris', 'deal'];
   const TDUR = { iris: .95, columns: .85, deal: .8, push: .75 };
   const inOut = x => x < .5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2;            // quint in-out: moving between positions
   const outQ = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 5);                   // quint out: arriving

@@ -28,7 +28,7 @@
   body.solo main { padding: 0; }
   body.solo header { display: none; }
   body.solo .grid { margin: 0; display: block; }
-  body.solo .poster { width: min(100vw, 80vh); }
+  body.solo .poster { width: min(100vw, calc(100vh * 9 / 16)); }   /* 9:16 (09-12) */
 </style>
 </head>
 <body>
@@ -45,11 +45,11 @@
 </main>
 <script src="shape.js"></script>
 <script src="motion.js"></script>
-<script src="copy.js?v=20"></script>
-<script src="days.js?v=15"></script>
+<script src="copy.js?v=22"></script>
+<script src="days.js?v=21"></script>
 <script src="gen.js?v=15"></script>
-<script src="story-core.js?v=15"></script>
-<script src="story.js?v=20"></script>
+<script src="story-core.js?v=21"></script>
+<script src="story.js?v=22"></script>
 <script>
   const q = new URLSearchParams(location.search), one = q.get('day');
   const fixedT = q.has('t') ? +q.get('t') : null;      // ?t=12 freezes the story at that second

@@ -24,6 +24,19 @@ const DAYS = [
     marks: [], spans: [[0, 24]] },
 ];
 
+// 10-12: every day had a good moment too, and the story stops on it after the hardest one: [when, what it felt like, what happened].
+// Made up for the demo; a live day without one takes one of these.
+const GOOD = [
+  ['16:40', 'גאווה', 'הבן שלך רכב לבד, בלי גלגלי עזר.\nרצת אחריו וצעקת, הפעם משמחה.'],
+  ['21:15', 'הקלה', 'התוצאות של הבדיקה יצאו תקינות.\nהדופק שלך ירד ל־62, לראשונה היום.'],
+  ['13:05', 'שמחה', 'אבא שלך שלח הודעה קולית ארוכה מדי.\nצחקת עד דמעות, מהסוג הטוב.'],
+  ['18:30', 'פרפרים בבטן', 'היא ענתה ״כן״ לדייט ביום חמישי.\nקראת את ההודעה שלוש פעמים.'],
+  ['10:20', 'התרגשות', 'קיבלת את התפקיד.\nהדבר הראשון שעשית: התקשרת לאמא.'],
+  ['22:40', 'קרבה', 'אחרי הארוחה אחיך אמר ״תודה שבאת״.\nנשארתם לדבר במרפסת עד חצות.'],
+  ['07:30', 'ציפייה', 'קמת לפני כולם והכנת קפה.\nחשבת על הטיול של שבוע הבא.'],
+];
+DAYS.forEach((d, i) => d.good = GOOD[i]);
+
 // the week's words can be edited in copy.js / admin.html (COPY.week[i] overrides unit, label, b, s)
 if (typeof COPY !== 'undefined') DAYS.forEach((d, i) => Object.assign(d, COPY.week[i] || {}));
 

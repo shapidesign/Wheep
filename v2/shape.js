@@ -5,7 +5,7 @@
    After the hand sketches of 2 Dec 2026:
    sadness  triangle  → hollow triangle → three-armed star
    joy      square    → clover → four-point star
-   anxiety  trapezoid → round M → jagged M
+   anxiety  trapezoid → bent trapezoid → banana → cashew (9 Dec critique: the end form is a bean, not an M)
    anger    hexagon   → saw → pinwheel sun
    shame    circle    → peanut → 8 → squashed 8 */
 
@@ -33,7 +33,6 @@ const star = (N, ri, p, w) => a => {
   return ri + (1 - ri) * Math.pow(Math.max(g, 0), p);
 };
 const mix = (f, g, t) => a => lerp(f(a), g(a), t);
-const V = (a, c, w) => Math.max(0, 1 - Math.abs(wrap(a - c)) / w);   // a V-shaped notch at angle c, half-width w
 const trap = (ht, hb, hr, s, e) => poly([[0, ht], [Math.PI, hb], [Math.PI / 2 - s, hr], [s - Math.PI / 2, hr]], e);
 const eight = e => a => Math.sqrt(1 - (1 - e * e) * Math.sin(a) ** 2);   // 1 circle … 0 two touching circles
 // radius → point; tw twists the far points round (the pinwheel's bent blades), sx/sy squash
@@ -55,7 +54,6 @@ const outline = pts => a => {
   });
   return r;
 };
-const mShape = (top, peak, notch, foot) => outline([[-1, top], [-peak, -top], [0, notch], [peak, -top], [1, top], ...(foot == null ? [] : [[0, foot]])]);
 
 const R = [1, 0, 0], U = [0, 1, 0], T = [0, 0, 1];
 const tr = e => trap(.5, .5, .72, .4, e);
@@ -63,7 +61,7 @@ const STAGES = {
   3: [ngon(3, 3.4), ngon(3, 8), ngon(3, 60), spike(3, .36), spike(3, .24), spike(3, .13)].map(f => pol(f)),
   4: [ngon(4, 12, Math.PI / 4), mix(ngon(4, 5, Math.PI / 4), star(4, .42, .55, R), .5), star(4, .42, .55, R),
       star(4, .26, 2.2, U), spike(4, .26), spike(4, .12)].map(f => pol(f)),
-  5: [tr(9), tr(60), a => tr(7)(a) * (1 - .5 * V(a, 0, .8)), mShape(.5, .55, -.08), mShape(.6, .52, -.1, .42), mShape(.78, .42, -.02, .4)].map(f => pol(f)),
+  5: [tr(9), tr(60)].map(f => pol(f)),   // stages 3–6 come from anx() below
   6: [pol(ngon(6, 60)), pol(spike(6, .74), .12), pol(spike(6, .62), .35), pol(spike(6, .52), .6),
       pol(spike(6, .44), .85), pol(spike(6, .36), 1.15)],
   7: [pol(eight(1)), pol(eight(.78)), pol(eight(.5)), pol(eight(.32)), pol(eight(.18)), pol(eight(.3), 0, 1.5, .72)],
@@ -74,19 +72,45 @@ for (const S of Object.values(STAGES)) S.forEach((f, i) => {
   S[i] = a => { const p = f(a); return [p[0] / m, p[1] / m]; };
 });
 
-// anxiety's three M stages blend by their corners, not by radius: a radial blend between two Ms whose peaks sit at
-// different angles left a second, small tip beside each peak mid-morph. [top, peak, notch, foot] as in mShape (stage 4: foot = top).
-const M_STAGES = [[.5, .55, -.08, .5], [.6, .52, -.1, .42], [.78, .42, -.02, .4]];
-function mBlend(x, a) {   // x = k·5, 3 … 5
-  const i = Math.min(1, Math.floor(x - 3)), t = x - 3 - i, P = M_STAGES[i].map((v, j) => lerp(v, M_STAGES[i + 1][j], t));
-  const pts = [[-1, P[0]], [-P[1], -P[0]], [0, P[2]], [P[1], -P[0]], [1, P[0]], [0, P[3]]];
-  const r = outline(pts)(a) / Math.max(...pts.map(p => Math.hypot(p[0], p[1])));   // same unit radius as the stages (a polygon is widest at a corner)
-  return [r * Math.sin(a), -r * Math.cos(a)];
+// anxiety curls into itself. Each stage is a flat outline (radius round the centre) bent round a centre below it with
+// curvature κ, so it arches over (∩) and curls downward. A trapezoid bent is an arch; a lens
+// bent is a banana; a blank with fat, uneven ends bent far is a cashew. Between stages the flat radius and κ blend
+// (not the bent points), so the curl grows smoothly. Bent shapes are re-centred on their box and scaled to unit radius.
+const table = f => { const N = 720, T = Array.from({ length: N + 1 }, (_, i) => f(i / N * TAU));   // sampled once: outline() is slow
+  return a => { const x = (((a / TAU) % 1) + 1) % 1 * N, i = Math.floor(x); return lerp(T[i], T[i + 1], x - i); }; };
+// flat blank 2 long: half-thickness h·(1−|x|^q)^p·(1 + s·x); p ≈ 1 pointed ends, p < .5 fat round ends, s > 0 right end fatter
+const blank = (h, p, q, s) => { const top = [], bot = [];
+  for (let i = 0; i <= 120; i++) { const x = -Math.cos(i / 120 * Math.PI),   // denser at the ends
+    t = h * Math.pow(Math.max(0, 1 - Math.abs(x) ** q), p) * (1 + s * x); top.push([x, -t]); bot.unshift([x, t]); }
+  return table(outline([...top, ...bot.slice(1, -1)])); };
+const ANX = [   // [flat outline, κ, tilt (radians, − = anticlockwise)] at k = .2, .4, .6, .8, 1
+  [tr(60), 0, 0],
+  [blank(.3, .22, 4, 0), .9, 0],                          // the trapezoid softens into a bar and starts to bend
+  [blank(.21, .45, 2, 0), 1.5, 0],                        // banana, round ends
+  [blank(.24, .55, 2, .2), 2, -.25],                      // thick crescent
+  [blank(.27, .4, 2.4, .38), 2.35, -.6],                  // cashew: one fat end on top, a small hook below, curled round
+];
+function anxRaw(k, a) {
+  const x = (k - .2) / .2, i = Math.min(3, Math.floor(x)), t = x - i, [f, c, u] = ANX[i], [g, d, v] = ANX[i + 1];
+  const r = lerp(f(a), g(a), t), K = lerp(c, d, t), w = lerp(u, v, t), px = r * Math.sin(a), py = -r * Math.cos(a);
+  if (K < 1e-6) return [px, py];
+  const th = K * px, rho = 1 / K - py, bx = rho * Math.sin(th), by = 1 / K - rho * Math.cos(th);   // centre below: it arches down
+  return [bx * Math.cos(w) - by * Math.sin(w), bx * Math.sin(w) + by * Math.cos(w)];
 }
+const _anxFit = {};
+function anx(k, a) {   // k = .2 … 1
+  const key = k.toFixed(3), F = _anxFit[key] || (_anxFit[key] = (() => {
+    const P = Array.from({ length: 360 }, (_, j) => anxRaw(k, j / 360 * TAU)), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return [cx, cy, Math.max(...P.map(p => Math.hypot(p[0] - cx, p[1] - cy)))];
+  })());
+  const p = anxRaw(k, a); return [(p[0] - F[0]) / F[2], (p[1] - F[1]) / F[2]];
+}
+STAGES[5].push(...STAGE_K.slice(2).map(k => a => anx(k, a)));
 
 // point on the unit shape of feeling n at quality k
 function unit(n, k, a) {
-  if (n === 5 && k > .6) return mBlend(Math.min(1, k) * 5, a);
+  if (n === 5 && k > .2) return anx(Math.min(1, k), a);
   const S = STAGES[n] || STAGES[4], x = Math.min(1, Math.max(0, k)) * 5, i = Math.min(4, Math.floor(x)), t = x - i;
   const A = S[i](a); if (!t) return A;
   const B = S[i + 1](a); return [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
@@ -113,8 +137,10 @@ function handPoint(n, k, a) {
   if (!A) return unit(n, k, a);
   const c = cutOf(n); let w = 0, f = 1;
   for (const [m, amp, ph] of c.ang) w += amp * Math.sin(m * a + ph);
-  for (const [m, amp, ph] of c.rad) f += A * amp * Math.sin(m * a + ph);
   const p = unit(n, k, a + A * w);
+  // anxiety's bent stages are drawn by a parameter, not by angle: wobble by the point's real direction, or the bend grows a bump
+  const b = n === 5 && k > .2 ? a + wrap(Math.atan2(p[0], -p[1]) - a) * Math.min(1, (k - .2) / .2) : a;   // eased in over k .2 → .4: stages 1–2 unchanged
+  for (const [m, amp, ph] of c.rad) f += A * amp * Math.sin(m * b + ph);
   return [p[0] * f * lerp(1, c.sx, A), p[1] * f * lerp(1, c.sy, A)];
 }
 

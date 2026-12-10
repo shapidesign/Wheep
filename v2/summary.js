@@ -26,9 +26,9 @@ async function posterFonts() {
 async function posterPNG(day, scale = 2) {
   // draw the story's last moment in a hidden (but laid out) svg, so every fit measures the real faces
   const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:-20000px;top:0;width:1080px;height:1350px;opacity:0;pointer-events:none';
+  box.style.cssText = 'position:fixed;left:-20000px;top:0;width:1080px;height:1920px;opacity:0;pointer-events:none';
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('width', 1080); svg.setAttribute('height', 1350);
+  svg.setAttribute('width', 1080); svg.setAttribute('height', 1920);
   box.append(svg); document.body.append(box);
   try {
     const st = createStory(svg, day);
@@ -43,7 +43,7 @@ async function posterPNG(day, scale = 2) {
       await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = url; });
       await new Promise(r => setTimeout(r, 80));   // let the embedded fonts settle before drawing
       const c = document.createElement('canvas');
-      c.width = 1080 * scale; c.height = 1350 * scale;
+      c.width = 1080 * scale; c.height = 1920 * scale;
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       return await new Promise(r => c.toBlob(r, 'image/jpeg', .9));   // JPEG: the paper grain makes a PNG ~5 MB; this is ~1.5 MB
     } finally { URL.revokeObjectURL(url); }
