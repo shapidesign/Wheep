@@ -418,7 +418,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         const { emo, k } = chs[i], E = EMO[emo], y = y0 + i * bh, id = `c${i}${Math.random().toString(36).slice(2, 7)}`;
         if (i) rule(y, fg, 2 + i * 3, M, W - M, 1);   // 9:16 edit: chapters split by a hairline, not by colour bands
         const clip = el('clipPath', { id }); clip.append(el('rect', { x: -B, y, width: W + 2 * B, height: bh })); S.g.append(clip);
-        shape(E.n, toK(stg(k)), bh * .42, M + 170 + i * 70, y + bh * .52, E.c, { at: .7 + i * .35, spin: .03 }).setAttribute('clip-path', `url(#${id})`);   // whole inside its band, so the family reads
+        shape(E.n, toK(stg(k)), bh * .4, M + 240, y + bh * .52, E.c, { at: .7 + i * .35, spin: .03 }).setAttribute('clip-path', `url(#${id})`);   // whole inside its band, so the family reads
         breathe(T(`${name} · ${hh(a)} עד ${hh(b)} · ${k >= .5 ? U.held : U.shown}`, W - M, y + 54, 30, { fill: fg, i: 3 + i * 3 }), 70);
         const w = Sx(feel(emo), W - M, 0, 200, { fill: fg, i: 4 + i * 3, seed: i }); hang(w, y + 84, fit(w, MEAS * .62, bh * .62));
       });
