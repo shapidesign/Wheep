@@ -119,7 +119,7 @@
 <script src="days.js?v=21"></script>
 <script src="gen.js?v=15"></script>
 <script src="story-core.js?v=21"></script>
-<script src="story.js?v=24"></script>
+<script src="story.js?v=25"></script>
 <script src="summary.js?v=21"></script>
 <script src="sync.js"></script>
 <script>
@@ -137,6 +137,7 @@
   }
   let scanning = false, story = null, clock = 0, last = null, paused = false;
   function tick(t) {
+    requestAnimationFrame(tick);   // 14-12: booked first, so an error in this frame can never stop the story
     const m = markAt(t);
     const d = shapePath(m.n, m.k, 48, 0, 0, t / 6000);
     $('topMark').setAttribute('d', d); $('topMark2').setAttribute('d', d);
@@ -150,7 +151,6 @@
       fillDays();
       $('endshare').classList.toggle('on', clock >= SCENES[SCENES.length - 2]);   // the last poster: offer to share it
     }
-    requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
 

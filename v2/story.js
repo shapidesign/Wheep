@@ -57,6 +57,9 @@ const typeKey = d => (d.kOut >= .5 ? 'h' : 's') + (d.kIn >= .5 ? 'h' : 's');
 // how much of the day's leading feeling was held in, 0–1 (minutes weighted)
 const heldOf = d => { let m = 0, hd = 0; d.segs.forEach(s => { if (s.emo === d.emo) { m += s.to - s.from; hd += (s.to - s.from) * (s.k ?? .5); } }); return m ? hd / m : .5; };
 
+// 14-12, the safety net: ?calm=1 holds all type still from the start; otherwise a device that can't keep up (a few seconds of
+// slow frames) gets still type by itself. The shapes and the story go on either way. Renders (WHEEP_RENDER) never calm down.
+if (typeof location !== 'undefined' && /[?&]calm=1/.test(location.search)) globalThis.WHEEP_CALM = true;
 function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs past the frame to the real screen edge
   const e = EMO[day.emo], n = e.n, P = palette(e.c), U = { ...COPY_DEFAULT.ui, ...COPY.ui };
   if (COPY.motion) Object.assign(S_GRETA, COPY.motion);
@@ -137,6 +140,9 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   // ——— building blocks: each scene is a group with its own updaters f(u, T) and build-in elements ———
   let S;
   const live = f => S.dyn.push(f);
+  // 14-12, for the presentation: the story never stops. An error is kept (window.WHEEP_ERRORS) and logged a few times;
+  // the element that threw skips that frame, a scene that fails to build stays an empty ink poster, the rest plays on.
+  const report = e => { const E = globalThis.WHEEP_ERRORS = globalThis.WHEEP_ERRORS || []; E.push(String(e && e.stack || e)); if (E.length <= 3) console.error('wheep story:', e); };
   const add = (node, i) => { S.g.append(node); if (i != null) { node.dataset.i = i; S.ins.push(node); } return node; };
   // 09-12: no Greta stands still. Every Greta line breathes letter by letter (breathe(), below) unless o.still; Secolo (o.font) snaps instead.
   const T = (txt, x, y, size, o = {}) => {
@@ -170,12 +176,24 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   const shrink = (t, w) => { if (t.getComputedTextLength() > w) fit(t, w); return t; };
   const hang = (t, top, f) => t.setAttribute('y', (top + f * .74).toFixed(1));
   let seedN = 0;
+  // 14-12, phones: type under 60 px breathes as one line (no per-letter spans), and all type moves at the story's own
+  // 15 fps. Every letter of every line re-laid out on every frame held a phone at 4–10 fps; this keeps the motion and frees it.
   const breathe = (t, base, amp = 22, reveal) => {
     if (t._br) { Object.assign(t._br, { base, amp, reveal }); return t; }   // already breathing (T does it by default): retune
-    const br = t._br = { base, amp, reveal };
+    const br = t._br = { base, amp, reveal, f: null };
+    const seed = 1.37 * seedN++, line = +t.getAttribute('font-size') < 60;
+    if (line) {
+      live((u, TT) => {
+        const f = Math.round(TT * FPS); if (f === br.f || (globalThis.WHEEP_CALM && br.f !== null)) return; br.f = f;
+        const { base, amp } = br, a = sLetter(TT, 0, typeof base === 'function' ? base(u) : base, amp, seed);
+        t.style.fontVariationSettings = `'wght' ${a[0].toFixed(0)}, 'wdth' ${a[1].toFixed(0)}, 'OPTI' ${a[2].toFixed(0)}`;
+      });
+      return t;
+    }
     const chars = [...t.textContent]; t.textContent = '';
-    const seed = 1.37 * seedN++, L = chars.map(ch => { const s = el('tspan', {}, ch); t.append(s); return { s, fv: '', o: '' }; }), st = Math.min(.08, 1.6 / Math.max(1, L.length));
+    const L = chars.map(ch => { const s = el('tspan', {}, ch); t.append(s); return { s, fv: '', o: '' }; }), st = Math.min(.08, 1.6 / Math.max(1, L.length));
     live((u, TT) => {
+      const f = Math.round(TT * FPS); if (f === br.f || (globalThis.WHEEP_CALM && br.f !== null && (br.reveal == null || u > br.reveal + 2))) return; br.f = f;
       const { base, amp, reveal } = br, b = typeof base === 'function' ? base(u) : base;
       L.forEach((l, i) => {
         const a = sLetter(TT, i, b, amp, seed), fv = `'wght' ${a[0].toFixed(1)}, 'wdth' ${a[1].toFixed(1)}, 'OPTI' ${a[2].toFixed(1)}`;   // tenths: whole steps made big type jump
@@ -194,7 +212,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const v = u - (o.at ?? 0), s = o.at != null ? (v < 0 ? 0 : sBack(v / .45)) : (o.grow ?? .7) + (1 - (o.grow ?? .7)) * sFlow(v / .9);
       const br = o.still ? 1 : 1 + (o.breath ?? .025) * Math.sin(2 * Math.PI * TT / (o.breathPer ?? 3.2) + (o.ph || 0));   // o.still: no breath, no turn
       const dx = o.drift ? o.drift * Math.sin(TT * .25 + (o.ph || 0) * 1.9) : 0, dy = o.drift ? o.drift * Math.cos(TT * .2 + (o.ph || 0) * 2.3) : 0;   // o.drift: a slow wander, px
-      const j = o.still ? 0 : sHash(Math.round(TT * FPS), q._id) - .5;   // boil: a faint new tremble on every drawn frame
+      const j = 0;   // 14-12: no boil (the frame-to-frame tremble read as a jiggle); the breath and the soft edge ripple stay
       // flow: the edge is never quite rigid; it ripples softly, and more while the shape is changing (follow-through)
       const k1 = ck(kf(v, TT)), k0 = ck(kf(v - .15, TT - .15)), fl = o.still ? null : { a: .012 + Math.min(.05, Math.abs(k1 - k0) * .5), p: TT * 1.7 + q._id };
       q.setAttribute('d', s > .01 ? shapePath(nn, k1, r * s * br * (1 + j * .004), cx + dx + j, cy + dy - j * .6, (o.dir || 1) * (o.spin ?? .12) * Math.sin(v * (o.calm ? .3 : .9)) + j * .005, o.steps || 220, fl) : '');
@@ -230,7 +248,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     const q = add(el('path', { fill, d: shapePath(nn, k, r, 0, 0, 0, 180) })), id = Math.random() * 97;
     // the path is drawn once (there can be 80 of them), but it boils like every other shape: a faint new tremble on each drawn frame
     live((u, TT) => {
-      const s = u < at ? 0 : sBack((u - at) / .35), f = Math.round(TT * FPS), jx = sHash(f, id) - .5, jy = sHash(f, id + 9) - .5;
+      const s = u < at ? 0 : sBack((u - at) / .35), jx = 0, jy = 0;   // 14-12: no boil
       q.setAttribute('transform', `translate(${(cx + jx * 1.2).toFixed(2)} ${(cy + jy * 1.2).toFixed(2)}) rotate(${(jx * 1.6).toFixed(2)}) scale(${s.toFixed(3)})`);
     });
     return q;
@@ -238,7 +256,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   // ——— cut paper: pieces drawn as if cut with scissors, each trembling a little on every drawn frame ———
   // a rectangle cut by hand: corners a little off, edges not quite straight (seeded, so the same cut every frame), plus the boil
   const paperPath = (x, y, w, hh, sd, TT, jit = 4) => {
-    const f = Math.round(TT * FPS), q = (i, a) => (sHash(sd + i, a) - .5) * jit + (sHash(f + i, sd + a) - .5) * .9;
+    const f = Math.round(TT * FPS), q = (i, a) => (sHash(sd + i, a) - .5) * jit;   // 14-12: the cut stays, the boil goes
     const C = [[x, y], [x + w, y], [x + w, y + hh], [x, y + hh]].map(([px, py], i) => [px + q(i, 1), py + q(i, 2)]);
     let d = '';
     C.forEach((P0, i) => { const P1 = C[(i + 1) % 4]; for (let s2 = 0; s2 < 4; s2++) { const t = s2 / 4, nx = -(P1[1] - P0[1]), ny = P1[0] - P0[0], L = Math.hypot(nx, ny) || 1, o = s2 ? q(10 + i * 4 + s2, 3) * .35 : 0;
@@ -248,7 +266,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   // a round piece cut by hand (a blob, not a feeling's shape)
   const blobPath = (cx, cy, r, sd, TT) => {
     const f = Math.round(TT * FPS); let d = '';
-    for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI, rr = r * (1 + .05 * Math.sin(2 * a + sd) + .035 * Math.sin(3 * a + sd * 2) + (sHash(f, sd + i * .1) - .5) * .012);
+    for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI, rr = r * (1 + .05 * Math.sin(2 * a + sd) + .035 * Math.sin(3 * a + sd * 2));
       d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); }
     return d + 'Z';
   };
@@ -288,7 +306,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         const s2 = pop(u, at + .2); if (!s2) return '';
         const f = Math.round(TT * FPS), bw = r * 1.05 * s2, top = yy + r - bw * 1.1, bot = yy + r;
         let d = blobPath(xl, top - bw * .52, bw * .46, sd, TT) + 'M' + (xl - bw) + ' ' + bot;
-        for (let i = 0; i <= 24; i++) { const a2 = Math.PI * (1 - i / 24), w2 = 1 + (sHash(f, sd + i) - .5) * .02;
+        for (let i = 0; i <= 24; i++) { const a2 = Math.PI * (1 - i / 24), w2 = 1;
           d += 'L' + (xl + bw * Math.cos(a2) * w2).toFixed(1) + ' ' + (bot - bw * 1.1 * Math.sin(a2) * w2).toFixed(1); }
         return d + 'Z';
       });
@@ -354,7 +372,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const end = SCENES[1] - SCENES[0], fly = u => sFlow((u - (end - 1.4)) / 1.25), FX = 333, FY = 250;   // FX, FY: inside the middle stroke (between its top edge, ~170, and its foot, 330), in W units
       const wash = el('rect', { x: -B, y: -B, width: W + 2 * B, height: H + 2 * B, fill: P.w, opacity: 0 }); S.g.append(wash);
       live((u, TT) => {
-        const j = sHash(Math.round(TT * FPS), id) - .5, f = fly(u), z = Math.pow(60, f);
+        const j = 0, f = fly(u), z = Math.pow(60, f);   // 14-12: no boil
         const s2 = sc * (.6 + .4 * sFlow(u / 1.1)) * (1 + .02 * Math.sin(2 * Math.PI * TT / 3.2) + j * .004) * z;
         const px = sLerp(W_BADGE.w / 2, FX, sClamp(f * 4)), py = sLerp(W_BADGE.h / 2, FY, sClamp(f * 4));   // the pivot moves onto the stroke first
         const tx = sLerp(cx, W / 2, f), ty = sLerp(cy, H / 2, f);
@@ -639,11 +657,12 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   const land = x => { const c = 1.1, y = x - 1; return 1 + (c + 1) * y * y * y + c * y * y; };   // back out: a card that lands
   function build() {
     scenes = POSTERS.map(make => {
-      S = { g: el('g'), dyn: [], ins: [] }; svg.append(S.g); make();
+      S = { g: el('g'), dyn: [], ins: [] }; svg.append(S.g);
+      try { make(); } catch (e) { report(e); S.g.replaceChildren(); S.dyn = []; S.ins = []; add(el('rect', { x: -B, y: -B, width: W + 2 * B, height: H + 2 * B, fill: BG })); }
       // build-ins: masks for type, a draw direction for rules
       S.ins.forEach(x => {
         if (x.tagName === 'text') {
-          const bb = x.getBBox(); if (!bb.height) return;
+          let bb; try { bb = x.getBBox(); } catch (e) { return; } if (!bb.height) return;   // some browsers throw on unrendered text
           const id = uid + 'm' + Math.random().toString(36).slice(2, 8), cp = el('clipPath', { id });
           cp.append(el('rect', { x: -B - 200, y: bb.y - 6, width: W + 2 * B + 400, height: bb.height + 12 }));   // vertical only: counters grow, labels move
           const wrap = el('g', { 'clip-path': `url(#${id})` }); x.replaceWith(wrap); wrap.append(cp, x);
@@ -669,7 +688,16 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   const useClip = (...nodes) => { if (clipEl.firstChild !== nodes[0] || clipEl.childNodes.length !== nodes.length) clipEl.replaceChildren(...nodes); };
   const reset = g => { g.removeAttribute('transform'); g.removeAttribute('clip-path'); };
   let shown = -1, under = -1;
+  let lastNow = 0, slow = 0;
   function draw(TT) {
+    if (!globalThis.WHEEP_RENDER && typeof performance !== 'undefined') {
+      const now = performance.now(), gap = now - lastNow; lastNow = now;
+      if (gap > 120 && gap < 1500) { if (++slow >= 12 && !globalThis.WHEEP_CALM) { globalThis.WHEEP_CALM = true; console.warn('wheep: a slow device, the type holds still'); } }
+      else if (gap < 50) slow = Math.max(0, slow - .2);
+    }
+    try { drawFrame(TT); } catch (e) { report(e); }
+  }
+  function drawFrame(TT) {
     if (!scenes) build();
     const step = Math.floor(sWrap(TT) * FPS);
     if (step === lastStep) return;   // same frame: nothing to redraw
@@ -741,7 +769,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       else if (x._kind === 'rule') x.setAttribute('transform', `translate(${x._x2} 0) scale(${v.toFixed(4)} 1) translate(${-x._x2} 0)`);
       else { x.setAttribute('opacity', v.toFixed(3)); x.setAttribute('transform', `translate(0 ${((1 - v) * 24).toFixed(1)})`); }
     });
-    sc.dyn.forEach(f => f(u, TT));
+    sc.dyn.forEach(f => { try { f(u, TT); } catch (e) { report(e); } });
   }
   return { draw, day };
 }

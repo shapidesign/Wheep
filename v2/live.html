@@ -68,7 +68,7 @@
 <script src="days.js?v=21"></script>
 <script src="gen.js?v=15"></script>
 <script src="story-core.js?v=21"></script>
-<script src="story.js?v=24"></script>
+<script src="story.js?v=25"></script>
 <script src="sync.js"></script>
 <script>
   // the QR (and the link under it) opens the visitor's page. Hosted: this deployment's own me.html.
@@ -125,17 +125,16 @@
     if (queue.length) return show(queue.shift(), null, t, true);
     idx = (idx + 1) % people.length; show(people[idx][0], people[idx][1], t, false);
   }
+  // 14-12: nothing cuts in. A new name always waits in line and comes up when the story on screen ends, made-up men included.
   function arrive(name) {
-    const t = performance.now();
-    if (same(name, visitor)) show(name, null, t, true);                          // a correction of who's on screen: restart in it
-    else if (same(name, queue[queue.length - 1])) queue[queue.length - 1] = name;   // a correction of who's waiting
-    else if (!visitor) show(name, null, t, true);                                 // only the made-up men were playing: start at once
-    else if (!queue.includes(name)) queue.push(name);
+    if (same(name, queue[queue.length - 1])) queue[queue.length - 1] = name;   // still typing, or a correction of who's waiting
+    else if (name !== visitor && !queue.includes(name)) queue.push(name);
     caption();
   }
   // a click (or Space) on the story pauses it, like TikTok: its clock stops, then plays on from the same frame
   let held = false, lastT = null;
   function tick(t) {
+    requestAnimationFrame(tick);   // 14-12: booked first, so an error in this frame can never stop the screen
     if (held && lastT !== null) start += t - lastT;
     lastT = t;
     if (!story || t - start > STORY_DUR * 1000) next(t);   // one whole wrapped, then the next person
@@ -148,7 +147,6 @@
     setQR(end ? `${target}?name=${encodeURIComponent(story.day.name)}` : target);
     const line = end ? `${story.day.name}, סרוק כדי לקחת את הפוסטר ולשתף אותו.` : 'סרוק וכתוב את השם שלך. היום שלך יעלה על המסך.';
     if (callLine.textContent !== line) callLine.textContent = line;
-    requestAnimationFrame(tick);
   }
   // a name typed at the screen, or sent from a visitor's phone (through the relay in sync.js)
   let typing = null;
