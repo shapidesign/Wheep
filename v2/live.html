@@ -13,7 +13,8 @@
   :root { --u: min(1vh, 1.6vw); }
   body { background: #16130F; color: #fff; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; font-variation-settings: 'wght' 40; }
   .stage { position: relative; display: grid; place-items: center; min-height: 0; }
-  .stage svg { display: block; height: 100%; width: auto; max-width: 100%; overflow: visible; }
+  /* 14-12: the poster fits inside the stage (viewBox, meet), so the strip never covers its foot; the bleed fills around it */
+  .stage svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
   .strip { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: calc(2.2 * var(--u)); align-items: center;
     padding: calc(1.6 * var(--u)) calc(3 * var(--u)) calc(1.6 * var(--u) + env(safe-area-inset-bottom)); background: #16130F; border-top: 1px solid rgba(255, 255, 255, .14); }
   .qr { display: block; background: #fff; padding: calc(.6 * var(--u)); width: calc(9 * var(--u)); aspect-ratio: 1; }
@@ -67,7 +68,7 @@
 <script src="days.js?v=21"></script>
 <script src="gen.js?v=15"></script>
 <script src="story-core.js?v=21"></script>
-<script src="story.js?v=23"></script>
+<script src="story.js?v=24"></script>
 <script src="sync.js"></script>
 <script>
   // the QR (and the link under it) opens the visitor's page. Hosted: this deployment's own me.html.

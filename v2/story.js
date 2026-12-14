@@ -62,7 +62,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   if (COPY.motion) Object.assign(S_GRETA, COPY.motion);
   const W = SW, H = SH, M = 56, G = 16, COL = (W - 2 * M - 5 * G) / 6, MEAS = W - 2 * M;
   const X = c => W - M - c * (COL + G);
-  const TOP = M + 52, BOT = H - M - 44, NSC = SCENES.length - 1;
+  const TOP = M + 52, BOT = H - M - 96, NSC = SCENES.length - 1;
   const B = opts.bleed ? 3000 : 0;
   const CUT = .4, IN = .65, STAG = .05, INK = '#16130F';
   // ponytail: one ground for the whole story, ink (chosen 09-12 over white); every old `ground` argument is ignored.
@@ -217,12 +217,12 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const f = add(el('rect', { x, y: M - 24, width: 0, height: 4, fill: fg }));
       live((u, TT) => { const v = w * sClamp((TT - a) / (b - a)); f.setAttribute('x', x + w - v); f.setAttribute('width', v); });
     }
-    shrink(T(day.name, W - M, M + 30, 26, { fill: fg, w: 80 }), X(2) - X(4));
-    T(`${day.day} · ${day.date}`, X(2), M + 30, 26, { fill: fg, w: 30 });
+    shrink(T(day.name, W - M, M + 32, 34, { fill: fg, w: 80 }), X(2) - X(4));
+    T(`${day.day} · ${day.date}`, X(2), M + 32, 34, { fill: fg, w: 40 });
     // the logo: the outlined wordmark master (ביקורת-09-12/לוגו/wheep-wordmark.svg), alone, top left, no shape mark. 1000 units = 28 px, on the baseline.
-    add(el('path', { d: WORDMARK_D, fill: fg, transform: `translate(${M + 5 * .028} ${M + 30}) scale(.028)` }));
+    add(el('path', { d: WORDMARK_D, fill: fg, transform: `translate(${M + 5 * .036} ${M + 32}) scale(.036)` }));
     rule(M + 52, fg); rule(BOT, fg);
-    if (label) shrink(T(label, W - M, H - M - 6, 26, { fill: fg, w: 30 }), MEAS);
+    if (label) para(label, W - M, H - M - 6, 34, { fill: fg, w: 40, up: 1 });
     return fg;
   };
   // a small data mark: one fixed stage of a family, drawn once; it pops in at `at` and then holds
@@ -317,6 +317,23 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     if (lines[1]) { const t2 = T(lines[1], W - M, 0, TSZ, { fill: fg, i: 1, still: 1 }); t2.setAttribute('y', (+t.getAttribute('y') + TSZ * 1.08).toFixed(1)); breathe(t2, 70, 18, .1); }
     return TTOP + TSZ * (.74 + (lines.length - 1) * 1.08) + 44;
   };
+  // 14-12, phones: a sentence too long for its measure breaks into two balanced lines instead of shrinking to a whisper.
+  // Breathes like any Greta line. Returns how far it grew down (0 for one line); o.up grows it upward instead.
+  const para = (txt, x, y, size, o = {}, max = MEAS) => {
+    const base = o.w ?? 60, amp = o.amp ?? Math.min(22, 8 + size / 6), lh = size * 1.25;
+    const t = T(txt, x, y, size, { ...o, still: 1 }), len = s => { t.textContent = s; t.style.fontVariationSettings = `'wght' ${Math.min(100, base + amp)}`; return t.getComputedTextLength(); };
+    let ls = [txt];
+    if (len(txt) > max) {
+      const w = txt.split(' '); let best = null;
+      for (let k = 1; k < w.length; k++) { const a = w.slice(0, k).join(' '), b = w.slice(k).join(' '), m = Math.max(len(a), len(b)); if (!best || m < best[0]) best = [m, a, b]; }
+      if (best) ls = [best[1], best[2]];
+    }
+    t.textContent = ls[0]; t.style.fontVariationSettings = `'wght' ${base}`;
+    const out = [t];
+    if (ls[1]) { out.push(T(ls[1], x, y, size, { ...o, still: 1 })); out.forEach((l, j) => l.setAttribute('y', (y + (o.up ? j - 1 : j) * lh).toFixed(1))); }
+    out.forEach(l => { breathe(l, base, amp); shrink(l, max); });
+    return o.up ? 0 : (out.length - 1) * lh;
+  };
 
   const POSTERS = [
     // 1 · intro: the name fills the measure and writes in from hairline; the shape blooms off the bottom
@@ -360,8 +377,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         live(u => { const g = hgt * sOut((u - 1 - i * .05) / .7); r.setAttribute('y', y1 - g); r.setAttribute('height', g); });
       });
       rule(y1, fg, 4);
-      [[0, '07'], [5, '12'], [11, '18'], [16, '23']].forEach(([i, l]) => T(l, W - M - (i + .5) * bw, y1 + 34, 24, { fill: fg, w: 40, anchor: 'middle', i: 4 }));
-      shrink(breathe(T(copyFill(U.wordsPeak, { from: hh(7 + peak), to: hh(8 + peak) }), W - M, y0 - 40, 32, { fill: fg, i: 5 }), 60), MEAS);
+      [[0, '07'], [5, '12'], [11, '18'], [16, '23']].forEach(([i, l]) => T(l, W - M - (i + .5) * bw, y1 + 44, 34, { fill: fg, w: 50, anchor: 'middle', i: 4 }));
+      para(copyFill(U.wordsPeak, { from: hh(7 + peak), to: hh(8 + peak) }), W - M, y0 - 40, 40, { fill: fg, i: 5, up: 1 });
     },
     // 3 · guess: three shapes, no words. The right one turns ink, the others fade, and its colour floods the poster.
     () => {
@@ -401,8 +418,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const lab = Sx(copyFill(U.minutesUnit, { feel: feel(day.emo) }), W - M, 0, 160, { fill: fg, i: 2, seed: 3 }), fl = fit(lab, MEAS, 150);
       hang(lab, TOP + 60 + f * .74 + 44, fl);
       const sy = TOP + 60 + f * .74 + 44 + fl * .74 + 62;
-      shrink(breathe(T(copyFill(U.minutesSplit, { shown: fmt(mins - heldMin), held: fmt(heldMin) }), W - M, sy, 40, { fill: fg, i: 3 }), 60), MEAS);
-      const n10 = Math.max(1, Math.round(mins / 10)), nShown = Math.round(n10 * (1 - dayK)), y0 = sy + 40, ah = BOT - 24 - y0;
+      const sx = para(copyFill(U.minutesSplit, { shown: fmt(mins - heldMin), held: fmt(heldMin) }), W - M, sy, 46, { fill: fg, i: 3 });
+      const n10 = Math.max(1, Math.round(mins / 10)), nShown = Math.round(n10 * (1 - dayK)), y0 = sy + 46 + sx, ah = BOT - 24 - y0;
       // the fewest columns (so the biggest marks) whose rows still fit the height left; the measure is always full
       let cols = Math.min(6, Math.max(2, Math.ceil(Math.sqrt(n10)))); while (cols < 14 && Math.ceil(n10 / cols) * (MEAS / cols) * (n === 5 ? .7 : 1) > ah) cols++;   // the trapezoid is half as tall as wide: its rows sit closer
       const cw = MEAS / cols, ch = Math.min(cw * (n === 5 ? .7 : 1), ah / Math.ceil(n10 / cols)), rr = Math.min(cw, ch * (n === 5 ? 1.5 : 1)) * .44;
@@ -419,8 +436,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         if (i) rule(y, fg, 2 + i * 3, M, W - M, 1);   // 9:16 edit: chapters split by a hairline, not by colour bands
         const clip = el('clipPath', { id }); clip.append(el('rect', { x: -B, y, width: W + 2 * B, height: bh })); S.g.append(clip);
         shape(E.n, toK(stg(k)), bh * .4, M + 240, y + bh * .52, E.c, { at: .7 + i * .35, spin: .03 }).setAttribute('clip-path', `url(#${id})`);   // whole inside its band, so the family reads
-        breathe(T(`${name} · ${hh(a)} עד ${hh(b)} · ${k >= .5 ? U.held : U.shown}`, W - M, y + 54, 30, { fill: fg, i: 3 + i * 3 }), 70);
-        const w = Sx(feel(emo), W - M, 0, 200, { fill: fg, i: 4 + i * 3, seed: i }); hang(w, y + 84, fit(w, MEAS * .62, bh * .62));
+        breathe(T(`${name} · ${hh(a)} עד ${hh(b)} · ${k >= .5 ? U.held : U.shown}`, W - M, y + 58, 38, { fill: fg, i: 3 + i * 3 }), 70);
+        const w = Sx(feel(emo), W - M, 0, 200, { fill: fg, i: 4 + i * 3, seed: i }); hang(w, y + 92, fit(w, MEAS * .62, bh * .6));
       });
     },
     // 6a · the moment, tease: one line, and the shape of the most pressured stretch of the day arriving at its stage. No number yet.
@@ -438,8 +455,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       countUp(num, hotMpl, .3, 1.8);
       const uy = tb + 10 + f * .74 + 40;
       const un = breathe(T(U.momentUnit, W - M, 0, 90, { fill: fg, i: 3 }), 70); hang(un, uy, fit(un, MEAS * .4, 96));
-      shrink(breathe(T(copyFill(U.momentLine, { from: hh(hot.from), to: hh(hot.to), feel: feel(hot.emo) }), W - M, uy + 190, 48, { fill: fg, i: 4 }), 60), MEAS);
-      const st = uy + 250, sr = Math.min(360, (BOT - st) / 2.3);   // 9:16 edit: the shape gets the room under the text, in its colour
+      const mx = para(copyFill(U.momentLine, { from: hh(hot.from), to: hh(hot.to), feel: feel(hot.emo) }), W - M, uy + 190, 52, { fill: fg, i: 4 });
+      const st = uy + 250 + mx, sr = Math.min(360, (BOT - st) / 2.3);   // 9:16 edit: the shape gets the room under the text, in its colour
       shape(E.n, toK(stg(hot.k ?? .5)), sr, W / 2, st + (BOT - st) / 2, E.c, { at: .6, spin: .05, breath: .03, breathPer: 6 });
     },
     // 6c · 10-12, a good moment: after the hardest moment, the best one. When, what it felt like (Secolo, like every feeling),
@@ -447,11 +464,11 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
     () => {
       const fg = frame(7, INK, null), g = day.good || GOOD[Math.abs(Math.round(hotMpl + day.segs.length)) % GOOD.length], J = EMO.joy;
       const tb = title(fg, U.goodTitle);
-      hang(T(g[0], W - M, 0, 34, { fill: fg, w: 70, i: 2 }), tb, 34);
+      hang(T(g[0], W - M, 0, 40, { fill: fg, w: 70, i: 2 }), tb, 40);
       const w = Sx(g[1], W - M, 0, 260, { fill: fg, i: 3 }), f = fit(w, MEAS, 260); hang(w, tb + 56, f);
       const ly = tb + 56 + f * .74 + 84, ls = g[2].split('\n');
-      ls.forEach((s, j) => shrink(T(s, W - M, ly + j * 64, 48, { fill: fg, i: 4 + j }), MEAS));
-      const st = ly + (ls.length - 1) * 64 + 60, sr = Math.min(340, (BOT - st) / 2.3);
+      ls.forEach((s, j) => shrink(T(s, W - M, ly + j * 70, 52, { fill: fg, i: 4 + j }), MEAS));
+      const st = ly + (ls.length - 1) * 70 + 60, sr = Math.min(340, (BOT - st) / 2.3);
       shape(J.n, toK(0), sr, W / 2, st + (BOT - st) / 2, J.c, { at: .5, grow: .3, spin: .05, breath: .04, breathPer: 4 });
     },
     // 7 · the daily portrait: every stretch of the day becomes its feeling's shape, sized by how long it lasted,
@@ -486,7 +503,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const cy = H * .52;
       [[U.withPeople, W - M - MEAS / 4, 0], [U.alone, M + MEAS / 4, 2.2]].forEach(([lab, cx, ph], j) => {
         shape(n, (v, TT) => osc(TT, 0, 1, 6, ph), 210, cx, cy, P.m, { at: .6 + j * .25, spin: .05, dir: j ? -1 : 1 });
-        T(lab, cx, cy + 300, 40, { fill: fg, w: 70, anchor: 'middle', i: 3 + j });
+        T(lab, cx, cy + 300, 46, { fill: fg, w: 70, anchor: 'middle', i: 3 + j });
       });
     },
     // 8b · your type, reveal: the name fills the measure, one line, and the two shapes that made it (what showed, what stayed in)
@@ -495,13 +512,13 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const tb = title(fg, U.type);
       const nm = Sx(type.name, W - M, 0, 300, { fill: fg, i: 2 }), f = fit(nm, MEAS, 260); hang(nm, tb + 10, f);
       const nb = tb + 10 + f * .74;
-      shrink(breathe(T(type.line, W - M, nb + 76, 48, { fill: fg, i: 3 }), 55), MEAS);
-      const r1 = nb + 140, sy = r1 + (BOT - r1) / 2 - 60, sr = Math.min(240, (BOT - r1) * .3);   // the shape and its word, centred as one group
+      const lx = para(type.line, W - M, nb + 76, 52, { fill: fg, w: 55, i: 3 });
+      const r1 = nb + 140 + lx, sy = r1 + (BOT - r1) / 2 - 60, sr = Math.min(240, (BOT - r1) * .3);   // the shape and its word, centred as one group
       rule(r1, fg, 4);
       [[U.withPeople, day.kOut, W - M - MEAS / 4, .7], [U.alone, day.kIn, M + MEAS / 4, 1]].forEach(([lab, kk, cx, at], j) => {
-        T(lab, cx, r1 + 60, 34, { fill: fg, w: 70, anchor: 'middle', i: 5 + j });
+        T(lab, cx, r1 + 64, 40, { fill: fg, w: 70, anchor: 'middle', i: 5 + j });
         shape(n, toK(stg(kk)), sr, cx, sy, P.m, { at, spin: .05, dir: j ? -1 : 1 });
-        const kw = T(kk >= .5 ? U.heldShort : U.shownShort, cx, sy + sr * 1.15 + 70, 46, { fill: fg, w: 70, anchor: 'middle', i: 6 + j });
+        const kw = T(kk >= .5 ? U.heldShort : U.shownShort, cx, sy + sr * 1.15 + 72, 50, { fill: fg, w: 70, anchor: 'middle', i: 6 + j });
         shrink(kw, MEAS / 2 - 40);   // 09-12: Greta, close to the shape; the scale words fit their half
         live(u => kw.setAttribute('opacity', ease((u - at - 1.2) / .4)));
       });
@@ -513,8 +530,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       countUp(num, heldPct, .3, 1.6, '%');
       const ny = TOP + 90 + f * .74;
       shrink(breathe(T(copyFill(FEM[day.emo] ? U.typeHeldF : U.typeHeld, { feel: feel(day.emo) }), W - M, ny + 110, 76, { fill: fg, i: 2 }), 60), MEAS);
-      shrink(breathe(T(copyFill(U.typePeers, { pct: typePct, type: type.name }), W - M, ny + 190, 40, { fill: fg, i: 3 }), 45, 12), MEAS);
-      const top = ny + 260, r = Math.min(420, (H - top) / 1.4);
+      const px = para(copyFill(U.typePeers, { pct: typePct, type: type.name }), W - M, ny + 196, 46, { fill: fg, w: 45, amp: 12, i: 3 });
+      const top = ny + 266 + px, r = Math.min(420, (H - top) / 1.4);
       S.g.insertBefore(shape(n, toK(stg(dayK)), r, W / 2, top + r * 1.05, P.m, { grow: .4, spin: .03, breath: .03, breathPer: 6 }), S.g.children[1]);
     },
     // 9a · how are your friends? Their names and the shape of their day, at the stage of what they held in. Nothing else.
@@ -528,7 +545,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         rule(y, fg, 2 + i, M, W - M, 1);
         shape(E.n, toK(stg(heldOf(fr))), rh * .36, M + rh * .45, y + rh / 2, E.c, { at, spin: .04 });
         const nm = Sx(fr.name, W - M, y + rh * .62, rh * .5, { fill: fg, i: 3 + i, seed: i }); fit(nm, MEAS * .6, rh * .5);
-        feels.push([T(feel(fr.emo), 0, y + rh * .62, 40, { fill: fg, w: 40, i: 3 + i }), nm]);
+        feels.push([T(feel(fr.emo), 0, y + rh * .62, 46, { fill: fg, w: 50, i: 3 + i }), nm]);
       });
       // 09-12: one column for every feeling word, after the widest name (measured at its widest Secolo cut), so they line up
       const nw = Math.max(...feels.map(([, nm]) => Math.max(...SECOLO.map(c => { nm._L.forEach(s => s.setAttribute('font-family', c)); return nm.getComputedTextLength(); }))));
@@ -539,9 +556,9 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const fg = frame(12, INK, null);
       if (!need) return;
       const E = EMO[need.emo];
-      shrink(breathe(T(copyFill(U.friendWhy, { name: need.name, feel: feel(need.emo), gap: Math.round(heldOf(need) * 100) }), W - M, TOP + 110, 48, { fill: fg, i: 1 }), 55), MEAS);
-      const t1 = Sx(copyFill(U.friendCall, { name: need.name }), W - M, 0, 160, { fill: fg, i: 2, seed: 5 }), f = fit(t1, MEAS, 170); hang(t1, TOP + 170, f);
-      const top = TOP + 170 + f * .74 + 40, r = Math.min(380, (BOT - top) / 2.1);
+      const wx = para(copyFill(U.friendWhy, { name: need.name, feel: feel(need.emo), gap: Math.round(heldOf(need) * 100) }), W - M, TOP + 110, 52, { fill: fg, w: 55, i: 1 });
+      const t1 = Sx(copyFill(U.friendCall, { name: need.name }), W - M, 0, 160, { fill: fg, i: 2, seed: 5 }), f = fit(t1, MEAS, 170); hang(t1, TOP + 170 + wx, f);
+      const top = TOP + 170 + wx + f * .74 + 40, r = Math.min(380, (BOT - top) / 2.1);
       shape(E.n, toK(stg(heldOf(need))), r, W / 2, top + (BOT - top) / 2, E.c, { at: .8, spin: .05, breath: .03, breathPer: 6 });
     },
     // 10 · tomorrow: one thing, for your type. The headline is the action, one line says how small it is,
@@ -552,8 +569,8 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const tb = title(fg, U.next);
       const hd = Sx(copyFill(U['next_' + key], { feel: feel(day.emo) }), W - M, 0, 300, { fill: fg, i: 2 }), f = fit(hd, MEAS, 170); hang(hd, tb + 10, f);
       const nb = tb + 10 + f * .74;
-      shrink(breathe(T(copyFill(U['nextWhy_' + key], { feel: feel(day.emo) }), W - M, nb + 70, 44, { fill: fg, i: 3 }), 55), MEAS);
-      const y00 = nb + 130, ch = Math.min(BOT - 20 - y00, MEAS * .95), y0 = y00 + (BOT - 20 - y00 - ch) / 2, art = { hh: 'talk', hs: 'talk', sh: 'write' }[key];
+      const yx = para(copyFill(U['nextWhy_' + key], { feel: feel(day.emo) }), W - M, nb + 72, 50, { fill: fg, w: 55, i: 3 });
+      const y00 = nb + 132 + yx, ch = Math.min(BOT - 20 - y00, MEAS * .95), y0 = y00 + (BOT - 20 - y00 - ch) / 2, art = { hh: 'talk', hs: 'talk', sh: 'write' }[key];
       if (!art) { shape(n, () => 0, Math.min(300, ch * .45), W / 2, y0 + ch / 2, P.m, { at: .6, spin: .04, breath: .04, breathPer: 6 }); return; }
       const cw = Math.min(MEAS, ch * 1.25), x0 = (W - cw) / 2, at = .6, sd = 31;
       const G = el('g'), prev = S.g; S.g.append(G); S.g = G;
@@ -577,9 +594,9 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       const r1 = tb + f * .74 + 40, hb = 360;
       rule(r1, fg, 3);
       shape(n, toK(stg(dayK)), hb * .44, M + hb * .5, r1 + hb / 2 + 6, P.m, { grow: .5 });   // the day's shape, at the stage of what was held in
-      T(U.typeLabel, W - M, r1 + 56, 28, { fill: fg, w: 70, i: 4 });
+      T(U.typeLabel, W - M, r1 + 56, 36, { fill: fg, w: 70, i: 4 });
       const tn = Sx(type.name, W - M, r1 + 170, 130, { fill: fg, i: 4, seed: 2 }); fit(tn, MEAS - hb - 20, 140);
-      T(U.ledLabel, W - M, r1 + 236, 28, { fill: fg, w: 70, i: 5 });
+      T(U.ledLabel, W - M, r1 + 236, 36, { fill: fg, w: 70, i: 5 });
       const fw = Sx(feel(day.emo), W - M, r1 + 336, 110, { fill: fg, i: 5, seed: 4 }); fit(fw, MEAS - hb - 20, 120);
       // three figures across the measure
       const r2 = r1 + hb + 20, cw3 = MEAS / 3;
@@ -588,7 +605,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
         const x = W - M - i * cw3;
         if (i) add(el('rect', { x: x + 8, y: r2, width: 2, height: 200, fill: fg }), 6);
         const v = Sx(val, x - (i ? 24 : 0), r2 + 120, 120, { fill: fg, i: 7 + i, seed: i + 6 }); fit(v, cw3 - 40, 120);
-        shrink(T(lab, x - (i ? 24 : 0), r2 + 170, 24, { fill: fg, w: 60, i: 7 + i }), cw3 - 40);
+        shrink(T(lab, x - (i ? 24 : 0), r2 + 176, 32, { fill: fg, w: 60, i: 7 + i }), cw3 - 40);
       });
       // the day in feelings: one bar across the measure, the top three named under it
       const r3 = r2 + 220;
@@ -597,7 +614,7 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
       day.shares.forEach((s, i) => {
         const w = MEAS * s.pct / 100;
         add(el('rect', { x: x - w, y: by, width: Math.max(0, w - 3), height: bhgt, fill: EMO[s.emo].c }), 11);
-        if (i < 3) shrink(T(`${feel(s.emo)} ${s.pct}%`, x - 6, by + bhgt + 40, 28, { fill: fg, w: i ? 50 : 90, i: 12 }), Math.max(60, w - 10));
+        if (i < 3) shrink(T(`${feel(s.emo)} ${s.pct}%`, x - 6, by + bhgt + 44, 34, { fill: fg, w: i ? 50 : 90, i: 12 }), Math.max(60, w - 10));
         x -= w;
       });
     },
