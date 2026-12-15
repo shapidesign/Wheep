@@ -119,7 +119,7 @@
 <script src="days.js?v=21"></script>
 <script src="gen.js?v=15"></script>
 <script src="story-core.js?v=21"></script>
-<script src="story.js?v=25"></script>
+<script src="story.js?v=26"></script>
 <script src="summary.js?v=21"></script>
 <script src="sync.js"></script>
 <script>
@@ -196,7 +196,7 @@
   function go(i, t = 0) {
     d = (i + week.length) % week.length;
     current = week[d];
-    story = createStory($('storySvg'), current, { bleed: true });
+    story = createStory($('storySvg'), current);
     clock = t; last = null;
     if (tapPaused) setPaused(false);   // another day starts playing
     $('dayname').textContent = d === 0 ? 'היום' : d === 1 ? 'אתמול' : `יום ${current.day}`;

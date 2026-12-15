@@ -60,13 +60,13 @@ const heldOf = d => { let m = 0, hd = 0; d.segs.forEach(s => { if (s.emo === d.e
 // 14-12, the safety net: ?calm=1 holds all type still from the start; otherwise a device that can't keep up (a few seconds of
 // slow frames) gets still type by itself. The shapes and the story go on either way. Renders (WHEEP_RENDER) never calm down.
 if (typeof location !== 'undefined' && /[?&]calm=1/.test(location.search)) globalThis.WHEEP_CALM = true;
-function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs past the frame to the real screen edge
+function createStory(svg, day) {
   const e = EMO[day.emo], n = e.n, P = palette(e.c), U = { ...COPY_DEFAULT.ui, ...COPY.ui };
   if (COPY.motion) Object.assign(S_GRETA, COPY.motion);
   const W = SW, H = SH, M = 56, G = 16, COL = (W - 2 * M - 5 * G) / 6, MEAS = W - 2 * M;
   const X = c => W - M - c * (COL + G);
   const TOP = M + 52, BOT = H - M - 96, NSC = SCENES.length - 1;
-  const B = opts.bleed ? 3000 : 0;
+  const B = 0;   // 15-12: nothing runs past the frame (the pages around it are the same ink)
   const CUT = .4, IN = .65, STAG = .05, INK = '#16130F';
   // ponytail: one ground for the whole story, ink (chosen 09-12 over white); every old `ground` argument is ignored.
   // Colour lives only in the shapes and data; type is always white.
@@ -135,7 +135,9 @@ function createStory(svg, day, opts = {}) {   // opts.bleed: the ground runs pas
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `${day.name}, ${day.day} ${day.date}. ${feel(day.emo)}: ${mins} דקות, ב־${heldPct}% מהן לא הצלחת להתבטא. ${words} מילים. ${type.name}.`);
   svg.textContent = '';
-  if (opts.bleed) svg.style.overflow = 'visible';
+  // 15-12: everything is drawn inside the 9:16 frame. The colour washes and the flying W stop at its edge on every screen.
+  const frameId = 'f' + Math.random().toString(36).slice(2, 10), frameClip = el('clipPath', { id: frameId }), frameG = el('g', { 'clip-path': `url(#${frameId})` });
+  frameClip.append(el('rect', { width: SW, height: SH })); svg.append(frameClip, frameG); svg = frameG;
 
   // ——— building blocks: each scene is a group with its own updaters f(u, T) and build-in elements ———
   let S;
